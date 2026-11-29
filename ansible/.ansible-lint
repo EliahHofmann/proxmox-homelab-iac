@@ -1,16 +1,15 @@
 ---
 # Strengste Stufe ist Pflicht: neue Verstoesse brechen die Pipeline.
-# Die Regeln unten haben noch Altlasten (Stand 2026-11-18, 163 Befunde) -
-# sie werden gemeldet, brechen aber nicht ab, bis sie abgearbeitet sind.
+# Die Regeln unter warn_list haben noch Altlasten - sie werden gemeldet,
+# brechen aber nicht ab, bis sie abgearbeitet sind.
 profile: production
-warn_list:
+
+# Rollen teilen Variablen bewusst (traefik_ip, domain_name, *_subdomain werden
+# von mehreren Rollen gelesen). Ein Rollen-Praefix auf jeder Variable wuerde
+# nur umbenennen, ohne etwas klarer zu machen.
+skip_list:
   - var-naming[no-role-prefix]
+
+warn_list:
   - var-naming[pattern]
-  - no-changed-when
   - risky-file-permissions
-  - risky-shell-pipe
-  - yaml[line-length]
-  - no-handler
-  - name[template]
-  - ignore-errors
-  - command-instead-of-module

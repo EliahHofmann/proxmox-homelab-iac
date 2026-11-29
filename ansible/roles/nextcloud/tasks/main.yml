@@ -15,6 +15,8 @@
   ansible.builtin.command: docker compose up -d
   args:
     chdir: "{{ nextcloud_install_path }}"
+  register: nextcloud_compose_up
+  changed_when: (nextcloud_compose_up.stdout ~ nextcloud_compose_up.stderr) is search('Container [^ ]+ +(Created|Recreated|Started|Removed)')
 
 - name: Nextcloud Reverse-Proxy und Sicherheits-Configs setzen
   ansible.builtin.command: >

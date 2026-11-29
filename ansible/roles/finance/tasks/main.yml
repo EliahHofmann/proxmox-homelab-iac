@@ -101,6 +101,8 @@
   ansible.builtin.command: docker compose up -d --pull never --build --remove-orphans
   args:
     chdir: "{{ finance_install_path }}"
+  register: finance_compose_up
+  changed_when: (finance_compose_up.stdout ~ finance_compose_up.stderr) is search('Container [^ ]+ +(Created|Recreated|Started|Removed)')
 
 - name: Autoimport curl-config bereitstellen (Secret, 0600)
   ansible.builtin.template:

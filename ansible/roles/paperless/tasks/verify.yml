@@ -18,7 +18,7 @@
   failed_when: paperless_migrations.rc != 0 or '[ ]' in paperless_migrations.stdout
 
 - name: Alarm-Sortierer Timer laeuft
-  ansible.builtin.command: systemctl is-active alarm-sortierer.timer
+  ansible.builtin.command: systemctl is-active alarm-sortierer.timer  # noqa: command-instead-of-module
   changed_when: false
   check_mode: false
 

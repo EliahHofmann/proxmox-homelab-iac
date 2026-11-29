@@ -26,3 +26,5 @@
   ansible.builtin.command: docker compose up -d --pull never
   args:
     chdir: "{{ jellyfin_install_path }}"
+  register: jellyfin_compose_up
+  changed_when: (jellyfin_compose_up.stdout ~ jellyfin_compose_up.stderr) is search('Container [^ ]+ +(Created|Recreated|Started|Removed)')

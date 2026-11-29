@@ -25,3 +25,5 @@
   ansible.builtin.command: docker compose up -d --pull never
   args:
     chdir: "{{ adguard_install_path }}"
+  register: adguard_compose_up
+  changed_when: (adguard_compose_up.stdout ~ adguard_compose_up.stderr) is search('Container [^ ]+ +(Created|Recreated|Started|Removed)')

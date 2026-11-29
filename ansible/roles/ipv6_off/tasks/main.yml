@@ -18,6 +18,7 @@
 - name: IPv6 sofort abschalten
   ansible.builtin.command: sysctl -p /etc/sysctl.d/60-ipv6-aus.conf
   when: ipv6_off_conf.changed and not ansible_check_mode
+  changed_when: true
 
 # exim lauscht ab Werk auch auf ::1 - ohne IPv6 startet er dann nicht
 - name: Exim-Konfiguration suchen

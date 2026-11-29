@@ -50,3 +50,5 @@
   ansible.builtin.command: docker compose up -d --pull never
   args:
     chdir: "{{ docker_dest }}"
+  register: traefik_compose_up
+  changed_when: (traefik_compose_up.stdout ~ traefik_compose_up.stderr) is search('Container [^ ]+ +(Created|Recreated|Started|Removed)')

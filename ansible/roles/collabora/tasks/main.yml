@@ -22,3 +22,5 @@
   ansible.builtin.command: docker compose up -d --pull never
   args:
     chdir: "{{ collabora_install_path }}"
+  register: collabora_compose_up
+  changed_when: (collabora_compose_up.stdout ~ collabora_compose_up.stderr) is search('Container [^ ]+ +(Created|Recreated|Started|Removed)')
