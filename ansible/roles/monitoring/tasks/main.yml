@@ -39,7 +39,8 @@
   ansible.builtin.template:
     src: pve.yml.j2
     dest: "{{ monitoring_install_path }}/pve.yml"
-    # API-Token: nur root und der Exporter (laeuft im Container als uid/gid 101)
+    # API-Token: nur root und der Exporter (user 101:101 in der Compose-Datei).
+    # Gruppe 101 ist auf dem Host 'input' ohne Mitglieder.
     owner: root
     group: "101"
     mode: "0640"
