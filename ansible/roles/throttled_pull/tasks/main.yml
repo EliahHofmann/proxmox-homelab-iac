@@ -84,10 +84,18 @@
           become: false
           no_log: true
 
+        # Bei der langsamen Leitung bricht die Registry lange Downloads
+        # gelegentlich ab (connection reset, 2026-11-27 bei Collabora).
+        # Fertige Schichten bleiben liegen, ein neuer Versuch setzt dort an.
         - name: Images laden ({{ throttled_pull_todo | join(', ') }})
           ansible.builtin.command: docker compose pull --quiet {{ throttled_pull_todo | join(' ') }}
           args:
             chdir: "{{ throttled_pull_dir }}"
+          register: throttled_pull_result
+          until: throttled_pull_result.rc == 0
+          retries: 3
+          delay: 60
+          changed_when: true
       always:
         - name: Drossel entfernen
           ansible.builtin.uri:
