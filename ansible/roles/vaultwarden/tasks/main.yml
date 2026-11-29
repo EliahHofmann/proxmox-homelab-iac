@@ -31,6 +31,8 @@
   ansible.builtin.command: docker compose up -d --pull never
   args:
     chdir: "{{ vault_install_path }}"
+  register: vaultwarden_compose_up
+  changed_when: (vaultwarden_compose_up.stdout ~ vaultwarden_compose_up.stderr) is search('Container [^ ]+ +(Created|Recreated|Started|Removed)')
 
 # Das woechentliche Mail-Backup ist ersetzt durch das naechtliche PBS-Backup
 # von CT 202. Reste davon auf dem Host entfernen.

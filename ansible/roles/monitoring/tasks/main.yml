@@ -6,7 +6,7 @@
     purge: true
     autoremove: true
   become: true
-  ignore_errors: true
+  failed_when: false
 
 - name: Monitoring Hauptordner erstellen
   ansible.builtin.file:
@@ -203,7 +203,7 @@
 
 - name: Alarmregeln pruefen und testen (promtool)
   ansible.builtin.shell: |
-    set -e
+    set -eo pipefail
     img=$(grep -oE 'prom/prometheus:[^ "]+' docker-compose.yml | head -1)
     docker run --rm --log-driver none --entrypoint promtool -v {{ monitoring_install_path }}/rules-check:/r:ro "$img" check rules /r/homelab.yml
     docker run --rm --log-driver none --entrypoint promtool -v {{ monitoring_install_path }}/rules-check:/r:ro "$img" test rules /r/homelab.test.yml
@@ -222,9 +222,11 @@
 
 - name: Alertmanager-Konfiguration pruefen (amtool)
   ansible.builtin.shell: |
-    set -e
+    set -eo pipefail
     img=$(grep -oE 'prom/alertmanager:[^ "]+' docker-compose.yml | head -1)
-    docker run --rm --log-driver none --entrypoint amtool -v {{ monitoring_install_path }}/alertmanager:/etc/alertmanager:ro "$img" check-config /etc/alertmanager/alertmanager.yml
+    docker run --rm --log-driver none --entrypoint amtool \
+      -v {{ monitoring_install_path }}/alertmanager:/etc/alertmanager:ro \
+      "$img" check-config /etc/alertmanager/alertmanager.yml
   args:
     chdir: "{{ monitoring_install_path }}"
     executable: /bin/bash
@@ -235,6 +237,8 @@
   ansible.builtin.command: docker compose up -d --pull never
   args:
     chdir: "{{ monitoring_install_path }}"
+  register: monitoring_compose_up
+  changed_when: (monitoring_compose_up.stdout ~ monitoring_compose_up.stderr) is search('Container [^ ]+ +(Created|Recreated|Started|Removed)')
 
 # Bei reiner Config-Aenderung wird der Prometheus-Container von "up -d" NICHT neu
 # erstellt. Ein SIGHUP-Reload reicht NICHT: Ansibles template schreibt die Datei
@@ -244,19 +248,23 @@
 - name: Prometheus neu starten, wenn sich Scrape-Config oder Regeln geaendert haben
   ansible.builtin.command: docker restart prometheus
   when: prometheus_config is changed or prometheus_rules is changed
+  changed_when: true
 
 - name: Alertmanager neu starten, wenn sich Konfiguration oder Passwoerter geaendert haben
   ansible.builtin.command: docker restart alertmanager
   when: alertmanager_config is changed or alertmanager_ca is changed or alertmanager_secrets is changed
+  changed_when: true
 
 # Gleiches Inode-Problem: ohne Neustart liest der Exporter weiter den alten Token
 - name: Proxmox-Exporter neu starten, wenn sich seine Config geaendert hat
   ansible.builtin.command: docker restart pve-exporter
-  when: pve_config is changed
+  when: pve_config is changed  # noqa: no-handler
+  changed_when: true
 
 - name: Loki-Waechter neu starten, wenn sich Konfiguration oder Passwort geaendert haben
   ansible.builtin.command: docker restart loki-gateway
   when: loki_gateway_config is changed and not ansible_check_mode
+  changed_when: true
 
 # GF_SECURITY_ADMIN_PASSWORD gilt nur beim ersten Start. Damit ein rotiertes
 # Passwort aus Vault ankommt, wird es bei jedem Lauf gesetzt (ueber stdin).

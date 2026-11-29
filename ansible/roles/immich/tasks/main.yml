@@ -24,3 +24,5 @@
   ansible.builtin.command: docker compose up -d --pull never
   args:
     chdir: "{{ immich_install_path }}"
+  register: immich_compose_up
+  changed_when: (immich_compose_up.stdout ~ immich_compose_up.stderr) is search('Container [^ ]+ +(Created|Recreated|Started|Removed)')

@@ -10,7 +10,9 @@
   tasks:
     # Listen sind frisch von unattended-upgrades, hier kein apt-get update
     - name: Wartende Pakete
-      ansible.builtin.shell: apt list --upgradable 2>/dev/null | tail -n +2
+      ansible.builtin.shell: set -o pipefail; apt list --upgradable 2>/dev/null | tail -n +2
+      args:
+        executable: /bin/bash
       register: digest_upgradable
       changed_when: false
       failed_when: false
@@ -22,7 +24,10 @@
       register: digest_reboot
 
     - name: Fehler von unattended-upgrades
-      ansible.builtin.shell: grep -hE "ERROR|WARNING" /var/log/unattended-upgrades/unattended-upgrades.log 2>/dev/null | tail -n 5
+      # grep exits 1 without matches; the task ignores failures anyway
+      ansible.builtin.shell: set -o pipefail; grep -hE "ERROR|WARNING" /var/log/unattended-upgrades/unattended-upgrades.log 2>/dev/null | tail -n 5
+      args:
+        executable: /bin/bash
       register: digest_uu_errors
       changed_when: false
       failed_when: false

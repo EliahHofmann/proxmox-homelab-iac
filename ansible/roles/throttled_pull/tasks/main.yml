@@ -69,7 +69,7 @@
 
     - name: Drossel setzen und laden
       block:
-        - name: Netzwerkkarte auf {{ throttled_pull_rate }} MB/s drosseln
+        - name: Netzwerkkarte drosseln, MB/s {{ throttled_pull_rate }}
           ansible.builtin.uri:
             url: "{{ throttled_pull_api }}"
             method: PUT

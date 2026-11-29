@@ -45,7 +45,11 @@
 - name: Loki-Waechter nimmt Logs mit Passwort an
   ansible.builtin.shell: |
     ts="$(date +%s)000000000"
-    curl -sS -o /dev/null -w '%{http_code}' -K -       --cacert {{ monitoring_install_path }}/loki-gateway-tls/ca.pem       -H 'Content-Type: application/json'       -d "{\"streams\":[{\"stream\":{\"job\":\"verify\",\"source\":\"loki-gateway\"},\"values\":[[\"$ts\",\"verify: Waechter nimmt mit Passwort an\"]]}]}"       https://{{ ansible_host }}:{{ loki_gateway_port }}/loki/api/v1/push
+    body='{"streams":[{"stream":{"job":"verify","source":"loki-gateway"},"values":[["'"$ts"'","verify: Waechter nimmt mit Passwort an"]]}]}'
+    curl -sS -o /dev/null -w '%{http_code}' -K - \
+      --cacert {{ monitoring_install_path }}/loki-gateway-tls/ca.pem \
+      -H 'Content-Type: application/json' -d "$body" \
+      https://{{ ansible_host }}:{{ loki_gateway_port }}/loki/api/v1/push
   args:
     executable: /bin/bash
     # Fertiger Basic-Auth-Kopf: Base64 hat keine Zeichen, die curl umdeutet

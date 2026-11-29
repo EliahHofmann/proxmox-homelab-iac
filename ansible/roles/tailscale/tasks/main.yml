@@ -40,3 +40,5 @@
   ansible.builtin.command: docker compose up -d --pull never
   args:
     chdir: "{{ tailscale_install_path }}"
+  register: tailscale_compose_up
+  changed_when: (tailscale_compose_up.stdout ~ tailscale_compose_up.stderr) is search('Container [^ ]+ +(Created|Recreated|Started|Removed)')

@@ -21,3 +21,5 @@
   ansible.builtin.command: docker compose up -d --pull never
   args:
     chdir: "{{ cloudflared_install_path }}"
+  register: cloudflared_compose_up
+  changed_when: (cloudflared_compose_up.stdout ~ cloudflared_compose_up.stderr) is search('Container [^ ]+ +(Created|Recreated|Started|Removed)')

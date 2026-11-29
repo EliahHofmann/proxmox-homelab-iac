@@ -93,6 +93,8 @@
   ansible.builtin.command: docker compose up -d --pull never --build
   args:
     chdir: "{{ paperless_install_path }}"
+  register: paperless_compose_up
+  changed_when: (paperless_compose_up.stdout ~ paperless_compose_up.stderr) is search('Container [^ ]+ +(Created|Recreated|Started|Removed)')
 
 # Proton-Filter greifen nicht bei Mails, die das Konto selbst verschickt -
 # Alertmanager sendet aber ueber die eigene Bridge. Darum sortiert ein Timer.

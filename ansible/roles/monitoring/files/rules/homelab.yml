@@ -48,8 +48,9 @@ groups:
         labels:
           severity: warning
         annotations:
-          summary: '{{ $labels.instance }}: {{ $labels.mountpoint }} hat nur noch {{ $value | humanizePercentage | reReplaceAll "\\.[0-9]+" "" | reReplaceAll "%"
-            " %" }} frei'
+          summary: >-
+            {{ $labels.instance }}: {{ $labels.mountpoint }} hat nur noch
+            {{ $value | humanizePercentage | reReplaceAll "\\.[0-9]+" "" | reReplaceAll "%" " %" }} frei
 
       - alert: DateisystemVoll
         expr: |
@@ -59,8 +60,9 @@ groups:
         labels:
           severity: critical
         annotations:
-          summary: '{{ $labels.instance }}: {{ $labels.mountpoint }} hat nur noch {{ $value | humanizePercentage | reReplaceAll "\\.[0-9]+" "" | reReplaceAll "%"
-            " %" }} frei'
+          summary: >-
+            {{ $labels.instance }}: {{ $labels.mountpoint }} hat nur noch
+            {{ $value | humanizePercentage | reReplaceAll "\\.[0-9]+" "" | reReplaceAll "%" " %" }} frei
 
   - name: erreichbarkeit
     rules:

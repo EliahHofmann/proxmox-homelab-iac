@@ -61,8 +61,12 @@
     # Frueher wurde sie hier jedes Mal geloescht und samt apt-Listen neu
     # geladen - bei naechtlichen Deploys unnoetiger Download.
     - name: Remove all old Docker lines from any sources file
-      ansible.builtin.shell: find /etc/apt \( -name "*.list" -o -name "*.sources" \) ! -path /etc/apt/sources.list.d/docker.list | xargs sed -i
-        '/download\.docker\.com/d' || true
+      ansible.builtin.shell: >-
+        set -o pipefail;
+        find /etc/apt \( -name "*.list" -o -name "*.sources" \) ! -path /etc/apt/sources.list.d/docker.list
+        | xargs sed -i '/download\.docker\.com/d' || true
+      args:
+        executable: /bin/bash
       changed_when: false
     - name: Remove old Docker repo files
       ansible.builtin.file:
@@ -108,8 +112,9 @@
 - name: Docker APT-Repository hinzufügen (klassisches .list Format)
   ansible.builtin.copy:
     dest: /etc/apt/sources.list.d/docker.list
-    content: "deb [arch=amd64 signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/{{ ansible_distribution | lower }} {{ ansible_distribution_release
-      }} stable\n"
+    content: >
+      deb [arch=amd64 signed-by=/etc/apt/keyrings/docker.asc]
+      https://download.docker.com/linux/{{ ansible_distribution | lower }} {{ ansible_distribution_release }} stable
     mode: "0644"
   register: docker_repo
 
@@ -134,6 +139,7 @@
 - name: Loki Docker Plugin installieren
   ansible.builtin.command: docker plugin install grafana/loki-docker-driver:latest --alias loki --grant-all-permissions
   when: "'loki' not in docker_plugins.stdout"
+  changed_when: true
 
 - name: Loki-Passwort aus Vault vorhanden
   ansible.builtin.assert:
@@ -187,7 +193,8 @@
   ansible.builtin.service:
     name: docker
     state: restarted
-  when: docker_daemon_config.changed
+  # Kein Handler: die folgenden Tasks brauchen die neue Daemon-Konfiguration sofort
+  when: docker_daemon_config.changed  # noqa: no-handler
 
 # Laufende Container behalten ihr altes Log-Ziel bis zur Neuerstellung
 - name: Umstell-Skript fuer das Loki-Ziel bereitstellen
