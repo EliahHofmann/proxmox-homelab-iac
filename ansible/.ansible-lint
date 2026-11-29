@@ -1,7 +1,5 @@
 ---
-# Strengste Stufe ist Pflicht: neue Verstoesse brechen die Pipeline.
-# Die Regeln unter warn_list haben noch Altlasten - sie werden gemeldet,
-# brechen aber nicht ab, bis sie abgearbeitet sind.
+# Strengste Stufe ist Pflicht: jeder Verstoss bricht die Pipeline.
 profile: production
 
 # Rollen teilen Variablen bewusst (traefik_ip, domain_name, *_subdomain werden
@@ -9,7 +7,3 @@ profile: production
 # nur umbenennen, ohne etwas klarer zu machen.
 skip_list:
   - var-naming[no-role-prefix]
-
-warn_list:
-  - var-naming[pattern]
-  - risky-file-permissions

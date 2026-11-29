@@ -12,6 +12,7 @@
   ansible.builtin.template:
     src: docker-compose.yml.j2
     dest: "{{ immich_install_path }}/docker-compose.yml"
+    mode: "0644"
 
 # Neue Images nur gedrosselt laden; compose up zieht danach nichts mehr
 - name: Neue Images gedrosselt laden

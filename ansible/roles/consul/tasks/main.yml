@@ -50,6 +50,7 @@
   ansible.builtin.template:
     src: consul.service.j2
     dest: /etc/systemd/system/consul.service
+    mode: "0644"
   notify: Restart consul
 
 - name: Consul Service aktivieren und starten
