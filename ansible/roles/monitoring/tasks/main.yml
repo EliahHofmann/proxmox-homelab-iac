@@ -39,7 +39,10 @@
   ansible.builtin.template:
     src: pve.yml.j2
     dest: "{{ monitoring_install_path }}/pve.yml"
-    mode: "0644"
+    # API-Token: nur root und der Exporter (laeuft im Container als uid/gid 101)
+    owner: root
+    group: "101"
+    mode: "0640"
   register: pve_config
 
 # Fehlen die Alarm-Zugangsdaten, bricht nur dieser Host ab - mit klarer Meldung
@@ -185,7 +188,7 @@
   ansible.builtin.template:
     src: docker-compose.yml.j2
     dest: "{{ monitoring_install_path }}/docker-compose.yml"
-    mode: "0644"
+    mode: "0600"  # enthaelt Zugangsdaten
 
 # Neue Images nur gedrosselt laden; compose up zieht danach nichts mehr
 - name: Neue Images gedrosselt laden

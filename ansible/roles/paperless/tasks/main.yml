@@ -61,7 +61,7 @@
   ansible.builtin.template:
     src: docker-compose.yml.j2
     dest: "{{ paperless_install_path }}/docker-compose.yml"
-    mode: "0644"
+    mode: "0600"  # enthaelt Zugangsdaten
 
 # Vor compose up: sonst ist Port 1025 kurz fuer das ganze LAN offen.
 - name: Allow-List fuer das Bridge-SMTP bereitstellen
