@@ -7,7 +7,7 @@ services:
       - "80:80"
       - "443:443"
     environment:
-      - CF_DNS_API_TOKEN={{ CF_DNS_API_TOKEN }}
+      - CF_DNS_API_TOKEN={{ cf_dns_api_token }}
     volumes:
       - {{ docker_dest }}/traefik.yml:/etc/traefik/traefik.yml
       - {{ config_dest }}:{{ config_dest }}
@@ -19,7 +19,7 @@ services:
     container_name: ddns-updater
     restart: unless-stopped
     environment:
-      - CF_API_TOKEN={{ CF_API_TOKEN }}
+      - CF_API_TOKEN={{ cf_api_token }}
       - DOMAINS={{ subdomain }}.{{ domain_name }}
       - PROXIED=false
       - IP6_PROVIDER=none

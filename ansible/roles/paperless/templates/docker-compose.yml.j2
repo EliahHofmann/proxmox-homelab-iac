@@ -39,7 +39,7 @@ services:
     environment:
       POSTGRES_DB: paperless
       POSTGRES_USER: paperless
-      POSTGRES_PASSWORD: {{ PAPERLESS_DBPASS }}
+      POSTGRES_PASSWORD: {{ paperless_dbpass }}
   webserver:
     image: ghcr.io/paperless-ngx/paperless-ngx:{{ paperless_version }}
     restart: unless-stopped
@@ -60,13 +60,13 @@ services:
       PAPERLESS_DBENGINE: postgresql
       PAPERLESS_DBHOST: db
       PAPERLESS_DBUSER: paperless
-      PAPERLESS_DBPASS: {{ PAPERLESS_DBPASS }}
+      PAPERLESS_DBPASS: {{ paperless_dbpass }}
       PAPERLESS_DBPORT: 5432
-      PAPERLESS_SECRET_KEY: {{ PAPERLESS_SECRET_KEY }}
-      PAPERLESS_ADMIN_USER: {{ PAPERLESS_ADMIN_USER }}
-      PAPERLESS_ADMIN_PASSWORD: {{ PAPERLESS_ADMIN_PASSWORD }}
+      PAPERLESS_SECRET_KEY: {{ paperless_secret_key }}
+      PAPERLESS_ADMIN_USER: {{ paperless_admin_user }}
+      PAPERLESS_ADMIN_PASSWORD: {{ paperless_admin_password }}
       PAPERLESS_POST_CONSUME_SCRIPT: /usr/src/paperless/scripts/ai_tagger.py
-      AI_TAGGER_TOKEN: {{ PAPERLESS_API_TOKEN }}
+      AI_TAGGER_TOKEN: {{ paperless_api_token }}
       PAPERLESS_URL: "https://paperless.eliahhofmann.de"
 volumes:
   data:

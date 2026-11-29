@@ -7,8 +7,8 @@ services:
       - "9980:9980"
     environment:
       - domain={{ domain }}
-      - username={{ USERNAME }}
-      - password={{ USERNAME_PASSWORD }}
+      - username={{ collabora_username }}
+      - password={{ collabora_password }}
       - "extra_params=--o:ssl.enable=false --o:ssl.termination=true"
       - aliasgroup1=https://{{ nextcloud_subdomain }}.{{ domain_name }}:443
 

@@ -6,7 +6,7 @@ services:
         environment:
             - WEBSOCKET_ENABLED=true
             # Argon2-Hash enthaelt $, Compose wuerde ihn sonst als Variable lesen
-            - ADMIN_TOKEN={{ ADMIN_TOKEN | replace('$', '$$') }}
+            - ADMIN_TOKEN={{ vaultwarden_admin_token | replace('$', '$$') }}
         volumes:
             - ./vw-data:/data
         ports:
