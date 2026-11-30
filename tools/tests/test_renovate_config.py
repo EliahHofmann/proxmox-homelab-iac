@@ -13,7 +13,6 @@ CONFIG = json.loads((ROOT / "renovate.json").read_text(encoding="utf-8"))
 # Lokal gebaute Images, keine Registry
 IGNORED_IMAGES = ("paperless-proton-bridge:local", "halcyon")
 IGNORED_VERSIONS = ("halcyon_version",)
-UNUSED_ROLE = "ansible/roles/nextcloud/"
 
 
 def managers():
@@ -24,12 +23,9 @@ def managers():
 
 
 def repo_files():
-    # Ausnahme fest im Test, nicht aus der geprueften Konfiguration gelesen
     for p in ROOT.rglob("*"):
         if p.is_file() and ".git" not in p.parts:
-            rel = p.relative_to(ROOT).as_posix()
-            if not rel.startswith(UNUSED_ROLE):
-                yield rel
+            yield p.relative_to(ROOT).as_posix()
 
 
 def matches():
@@ -71,8 +67,6 @@ def test_every_image_line_is_detected_or_ignored():
     missed = []
     for rel in repo_files():
         if not re.search(r"^ansible/roles/[^/]+/templates/[^/]*compose[^/]*\.j2$", rel):
-            continue
-        if rel.startswith(UNUSED_ROLE):
             continue
         for n, line, off in line_offsets(rel, r"^\s*(image:)"):
             if "{{" in line or any(i in line for i in IGNORED_IMAGES):
@@ -131,7 +125,7 @@ def test_expected_dependencies():
     disabled = {n for r in CONFIG["packageRules"] if r.get("enabled") is False
                 for n in r.get("matchPackageNames", [])}
     found = {(m["depName"], m["currentValue"]) for rel, m in matches()
-             if not rel.startswith(UNUSED_ROLE) and m["depName"] not in disabled}
+             if m["depName"] not in disabled}
     assert {name for name, _ in found} == EXPECTED
     # Jede gefundene Version ist fest gepinnt, kein leerer Wert und kein "latest"
     assert all(v and v != "latest" for _, v in found), sorted(found)
@@ -177,4 +171,4 @@ def test_keine_lookarounds_fuer_re2():
 
 def test_ignorepaths_ist_bewusst_gesetzt():
     # Jede Erweiterung von ignorePaths muss hier bewusst eingetragen werden.
-    assert set(CONFIG.get("ignorePaths", [])) == {UNUSED_ROLE + "**"}
+    assert set(CONFIG.get("ignorePaths", [])) == set()

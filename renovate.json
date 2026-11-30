@@ -15,10 +15,9 @@
   "prHourlyLimit": 1,
   "separateMinorPatch": true,
   "platformAutomerge": false,
-  "ignorePaths": ["ansible/roles/nextcloud/**"],
   "customManagers": [
     {
-      "description": "image:-Zeilen in den Compose-Vorlagen der Rollen (die ungenutzte nextcloud-Rolle steht in ignorePaths)",
+      "description": "image:-Zeilen in den Compose-Vorlagen der Rollen",
       "customType": "regex",
       "managerFilePatterns": [
         "/^ansible/roles/[^/]+/templates/[^/]*compose[^/]*\\.j2$/"
