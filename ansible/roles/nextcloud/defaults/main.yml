@@ -1,9 +1,0 @@
----
-collabora_subdomain: "{{ lookup('env', 'COLLABORA_SUBDOMAIN') }}"
-nextcloud_subdomain: "{{ lookup('env', 'NEXTCLOUD_SUBDOMAIN') }}"
-nextcloud_install_path: "/opt/nextcloud"
-traefik_ip: "192.168.178.31"
-nextcloud_mysql_root_password: "{{ lookup('env', 'MYSQL_ROOT_PASSWORD') }}"
-nextcloud_mysql_password: "{{ lookup('env', 'MYSQL_PASSWORD') }}"
-nextcloud_mysql_database: "{{ lookup('env', 'MYSQL_DATABASE') }}"
-nextcloud_mysql_user: "{{ lookup('env', 'MYSQL_USER') }}"
