@@ -32,10 +32,12 @@ services:
     volumes:
       - redisdata:/data
   db:
-    image: docker.io/library/postgres:15.19
+    image: docker.io/library/postgres:18.7
     restart: unless-stopped
     volumes:
-      - dbdata:/var/lib/postgresql/data
+      # From 18 on the image keeps its data in a versioned subdirectory
+      # (/var/lib/postgresql/18/docker), so the mount is one level up.
+      - dbdata18:/var/lib/postgresql
     environment:
       POSTGRES_DB: paperless
       POSTGRES_USER: paperless
@@ -71,5 +73,5 @@ services:
 volumes:
   data:
   media:
-  dbdata:
+  dbdata18:
   redisdata:
