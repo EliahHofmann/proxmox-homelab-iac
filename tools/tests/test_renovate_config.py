@@ -174,3 +174,24 @@ def test_ignorepaths_ist_bewusst_gesetzt():
     # (**/tests/**, **/vendor/** ...), so Renovate scans every file this test
     # checks. Any entry added here must be a deliberate decision.
     assert CONFIG["ignorePaths"] == []
+
+
+def regel_fuer(paket):
+    return [r for r in CONFIG["packageRules"] if paket in r.get("matchPackageNames", [])]
+
+
+def test_automerge_fenster_deckt_die_ganze_nacht():
+    # Mit nur einer Stunde schaffte Renovate hoechstens einen Merge pro Nacht,
+    # die Patch-PRs stauten sich ueber Tage.
+    assert CONFIG["automergeSchedule"] == CONFIG["schedule"]
+
+
+def test_mariadb_bleibt_auf_der_lts_reihe():
+    # 11.8 ist LTS bis Juni 2028; 12.x/13.x sind kurzlebige Reihen.
+    regeln = regel_fuer("mariadb")
+    assert [r["allowedVersions"] for r in regeln if "allowedVersions" in r] == ["<11.9"]
+
+
+def test_paperless_postgres_hoechstens_18():
+    regeln = regel_fuer("docker.io/library/postgres")
+    assert [r["allowedVersions"] for r in regeln if "allowedVersions" in r] == ["<19"]

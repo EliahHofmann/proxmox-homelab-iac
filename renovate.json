@@ -1,6 +1,6 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "description": "Update-PRs fuer alle gepinnten Versionen. Patch/Digest: Automerge nach gruener Pipeline, hoechstens ein Dienst pro Nacht. Minor/Major: nur PR, nie automatisch.",
+  "description": "Update-PRs fuer alle gepinnten Versionen. Patch/Digest: Automerge nach gruener Pipeline, nur nachts. Minor/Major: nur PR, nie automatisch.",
   "extends": [
     "config:recommended",
     "helpers:pinGitHubActionDigests"
@@ -10,7 +10,7 @@
     "after 1am and before 5am"
   ],
   "automergeSchedule": [
-    "after 2am and before 3am"
+    "after 1am and before 5am"
   ],
   "prHourlyLimit": 1,
   "separateMinorPatch": true,
@@ -142,6 +142,20 @@
         "ghcr.io/immich-app/postgres"
       ],
       "automerge": false
+    },
+    {
+      "description": "MariaDB bleibt auf der LTS-Reihe 11.8 (Support bis 06/2028), nur Patches",
+      "matchPackageNames": [
+        "mariadb"
+      ],
+      "allowedVersions": "<11.9"
+    },
+    {
+      "description": "Paperless-Postgres hoechstens 18, eine brandneue Major-Version wartet",
+      "matchPackageNames": [
+        "docker.io/library/postgres"
+      ],
+      "allowedVersions": "<19"
     },
     {
       "description": "Firefly-Tags heissen version-X.Y.Z",
