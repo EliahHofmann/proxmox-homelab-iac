@@ -15,6 +15,7 @@
   "prHourlyLimit": 1,
   "separateMinorPatch": true,
   "platformAutomerge": false,
+  "ignorePaths": [],
   "customManagers": [
     {
       "description": "image:-Zeilen in den Compose-Vorlagen der Rollen",

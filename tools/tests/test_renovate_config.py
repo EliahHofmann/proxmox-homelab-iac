@@ -170,5 +170,7 @@ def test_keine_lookarounds_fuer_re2():
 
 
 def test_ignorepaths_ist_bewusst_gesetzt():
-    # Jede Erweiterung von ignorePaths muss hier bewusst eingetragen werden.
-    assert set(CONFIG.get("ignorePaths", [])) == set()
+    # Explicit empty list: replaces the config:recommended defaults
+    # (**/tests/**, **/vendor/** ...), so Renovate scans every file this test
+    # checks. Any entry added here must be a deliberate decision.
+    assert CONFIG["ignorePaths"] == []
