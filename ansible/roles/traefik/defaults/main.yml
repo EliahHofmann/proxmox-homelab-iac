@@ -52,3 +52,8 @@ importer_subdomain: "importer" # nur LAN, siehe finance.yml.j2
 # ankommt. Schutz uebernimmt ntfy selbst (deny-all + Anmeldung).
 ntfy_subdomain: "ntfy"
 finance_internal_ip: "{{ hostvars[groups['tag_actualbudget'][0]]['ansible_host'] }}"
+
+# Lokale KI: llama-swap auf dem NAS (kein Proxmox-Gast, daher feste IP)
+ki_subdomain: "ki"
+ki_internal_ip: "192.168.178.51"
+ki_internal_port: "8080"
