@@ -31,6 +31,7 @@
     - { src: "finance.yml.j2", dest: "finance.yml" }
     - { src: "jellyfin.yml.j2", dest: "jellyfin.yml" }
     - { src: "ntfy.yml.j2", dest: "ntfy.yml" }
+    - { src: "ki.yml.j2", dest: "ki.yml" }
 
 - name: Traefik Haupt-Konfigurationen erstellen
   ansible.builtin.template:

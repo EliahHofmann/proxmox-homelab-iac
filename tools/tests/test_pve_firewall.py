@@ -305,6 +305,25 @@ def test_halcyon_ueber_traefik_erreichbar():
     assert allows(g, "192.168.178.31", 1420) and allows(g, "+owner", 1420)
 
 
+def test_traefik_erreicht_die_ki_auf_dem_nas_nur_ueber_8080():
+    out = rules(fw.render_guest(POLICY, "traefik"), "out")
+    dests = [r.get("dest") for r in out]
+    ki = out[dests.index("192.168.178.51")]
+    assert ki["action"] == "ACCEPT" and ki["proto"] == "tcp" and ki["dport"] == "8080"
+    # Die Freigabe muss vor der Sperre fuer Besitzer-Geraete stehen
+    assert dests.index("192.168.178.51") < dests.index("+owner")
+    # Der NAS bleibt fuer alle anderen Gaeste ein gesperrtes Besitzer-Geraet
+    for name in ("nextcloud", "finance", "jellyfin"):
+        assert "192.168.178.51" not in [r.get("dest") for r in rules(fw.render_guest(POLICY, name), "out")]
+
+
+def test_freigabe_fuer_unbekannten_gast_ist_fehler():
+    p = policy()
+    p["host_access"] = [{"guest": "gibtsnicht", "host": "192.168.178.51", "port": 8080}]
+    with pytest.raises(ValueError):
+        fw.render_guest(p, "traefik")
+
+
 def test_besitzer_kommen_unterwegs_ueber_tailscale_an_die_knoten():
     # Proxmox-UI, PBS-UI und SSH der Knoten laufen unterwegs ueber den Router
     out = rules(fw.render_guest(policy(tailscale="enforce"), "tailscale"), "out")

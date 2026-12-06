@@ -4,6 +4,12 @@ validate_certs: false
 want_facts: true
 want_proxmox_nodes_ansible_host: false
 
+# Gaeste, die dieses Repo nicht verwaltet (eigenes Setup, eingehend
+# abgeschottet: auch kein SSH vom Runner). Feste Liste im Repo, damit nur
+# ein Commit etwas aus der Verwaltung nehmen kann.
+filters:
+  - "(proxmox_vmid | int) not in [211]"
+
 keyed_groups:
   - key: proxmox_tags_parsed
     prefix: tag

@@ -100,6 +100,12 @@ def render_guest(policy, name):
         if a["guest"] == name:
             rules.append({"type": "out", "action": "ACCEPT", "dest": nodes, "proto": "tcp",
                           "dport": str(a["port"]), "comment": "Proxmox-API"})
+    for a in policy.get("host_access", []):
+        if a["guest"] not in policy["guests"]:
+            raise ValueError(f"host_access fuer unbekannten Gast: {a['guest']}")
+        if a["guest"] == name:
+            rules.append({"type": "out", "action": "ACCEPT", "dest": a["host"], "proto": "tcp",
+                          "dport": str(a["port"]), "comment": a.get("comment", "LAN-Server")})
     if g.get("isolated"):
         rules.append({"type": "out", **block, "dest": policy["lan"], "comment": "kein LAN"})
     else:

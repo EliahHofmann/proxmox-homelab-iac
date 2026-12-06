@@ -1,0 +1,43 @@
+http:
+  routers:
+    # Lokale KI (llama-swap auf dem NAS) fuer wenige Tester ohne VPN.
+    # Nur die OpenAI-API unter /v1 ist erreichbar; Weboberflaeche, Logs
+    # (enthalten Prompts), /unload und /running bleiben im LAN.
+    # Anmeldung macht llama-swap selbst (ein API-Schluessel pro Person,
+    # die Schluessel liegen nur auf dem NAS).
+    ki-router:
+      rule: "Host(`{{ ki_subdomain }}.{{ domain_name }}`) && PathPrefix(`/v1/`)"
+      service: "ki-service"
+      entryPoints: ["websecure"]
+      middlewares: ["ki-ratelimit", "ki-inflight"]
+
+      tls:
+        certResolver: cloudflare
+        domains:
+          - main: "{{ domain_name }}"
+            sans:
+                - "*.{{ domain_name }}"
+
+  middlewares:
+    # Hinter dem Tunnel kommen alle Anfragen von derselben IP, deshalb
+    # wird pro API-Schluessel (Authorization-Header) gezaehlt.
+    ki-ratelimit:
+      rateLimit:
+        average: 30
+        period: 1m
+        burst: 10
+        sourceCriterion:
+          requestHeaderName: "Authorization"
+    # Es gibt nur einen Modellplatz: mehr als zwei offene Anfragen pro
+    # Schluessel wuerden nur die Warteschlange fuellen.
+    ki-inflight:
+      inFlightReq:
+        amount: 2
+        sourceCriterion:
+          requestHeaderName: "Authorization"
+
+  services:
+    ki-service:
+      loadBalancer:
+        servers:
+         - url: "http://{{ ki_internal_ip }}:{{ ki_internal_port }}"
