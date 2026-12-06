@@ -305,11 +305,11 @@ def test_halcyon_ueber_traefik_erreichbar():
     assert allows(g, "192.168.178.31", 1420) and allows(g, "+owner", 1420)
 
 
-def test_traefik_erreicht_die_ki_auf_dem_nas_nur_ueber_8080():
+def test_traefik_erreicht_die_ki_auf_dem_nas_nur_ueber_den_proxy():
     out = rules(fw.render_guest(POLICY, "traefik"), "out")
     dests = [r.get("dest") for r in out]
     ki = out[dests.index("192.168.178.51")]
-    assert ki["action"] == "ACCEPT" and ki["proto"] == "tcp" and ki["dport"] == "8080"
+    assert ki["action"] == "ACCEPT" and ki["proto"] == "tcp" and ki["dport"] == "8081"
     # Die Freigabe muss vor der Sperre fuer Besitzer-Geraete stehen
     assert dests.index("192.168.178.51") < dests.index("+owner")
     # Der NAS bleibt fuer alle anderen Gaeste ein gesperrtes Besitzer-Geraet

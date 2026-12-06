@@ -53,7 +53,9 @@ importer_subdomain: "importer" # nur LAN, siehe finance.yml.j2
 ntfy_subdomain: "ntfy"
 finance_internal_ip: "{{ hostvars[groups['tag_actualbudget'][0]]['ansible_host'] }}"
 
-# Lokale KI: llama-swap auf dem NAS (kein Proxmox-Gast, daher feste IP)
+# Lokale KI: llama-swap auf dem NAS (kein Proxmox-Gast, daher feste IP).
+# 8081 ist ein Keepalive-Proxy vor llama-swap: Cloudflare bricht nach
+# ~120 s ohne Daten ab, der Proxy haelt lange Anfragen am Leben.
 ki_subdomain: "ki"
 ki_internal_ip: "192.168.178.51"
-ki_internal_port: "8080"
+ki_internal_port: "8081"
