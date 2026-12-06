@@ -44,6 +44,12 @@ node_access:
   # Besitzer unterwegs: Proxmox-UI, PBS-UI und SSH laufen ueber den Router
   - {guest: tailscale, port: "22,8006,8007"}
 
+# LAN-Server ausserhalb von Proxmox zaehlen als Besitzer-Geraete und sind fuer
+# Gaeste gesperrt. Ausnahmen gezielt pro Gast und Port:
+host_access:
+  # KI-API: Traefik leitet ki.<domain>/v1 an llama-swap auf dem NAS weiter
+  - {guest: traefik, host: 192.168.178.51, port: 8080, comment: "KI-API (NAS)"}
+
 # Absender: owner, lan, nodes, guests oder Gast-Namen
 in:
   adguard:
