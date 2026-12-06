@@ -33,6 +33,16 @@
         name: collabora
         tasks_from: verify
 
+- name: Pruefe nasgate
+  hosts: tag_nasgate
+  become: true
+  gather_facts: false
+  tasks:
+    - name: Weck-Tor pruefen
+      ansible.builtin.include_role:
+        name: nasgate
+        tasks_from: verify
+
 - name: Pruefe adguard
   hosts: tag_adguard
   become: true

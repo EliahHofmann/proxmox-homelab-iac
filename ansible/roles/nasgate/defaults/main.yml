@@ -1,0 +1,11 @@
+---
+# Der NAS ist kein Proxmox-Gast, deshalb feste Werte
+nasgate_nas_ip: "192.168.178.51"
+# Netzwerkkarte des NAS, die auf das Magic Packet reagiert
+nasgate_nas_mac: "24:4b:fe:5a:2f:e8"
+nasgate_broadcast: "192.168.178.255"
+# Lauschen[:Ziel] - 2222 ist SSH des NAS, weil 22 nasgate selbst gehoert
+nasgate_ports: "2222:22,3389,7860,7862,8080,8081,8188,8770"
+# So lange wartet eine Verbindung hoechstens auf den aufwachenden NAS
+nasgate_wake_timeout: 120
+nasgate_install_path: "/opt/nasgate"
