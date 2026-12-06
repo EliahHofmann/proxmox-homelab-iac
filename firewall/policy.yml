@@ -48,7 +48,8 @@ node_access:
 # Gaeste gesperrt. Ausnahmen gezielt pro Gast und Port:
 host_access:
   # KI-API: Traefik leitet ki.<domain>/v1 an llama-swap auf dem NAS weiter
-  - {guest: traefik, host: 192.168.178.51, port: 8080, comment: "KI-API (NAS)"}
+  # (8081 = Keepalive-Proxy vor llama-swap)
+  - {guest: traefik, host: 192.168.178.51, port: 8081, comment: "KI-API (NAS)"}
 
 # Absender: owner, lan, nodes, guests oder Gast-Namen
 in:
