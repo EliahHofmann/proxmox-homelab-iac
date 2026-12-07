@@ -11,6 +11,13 @@ on:
 env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
 
+# Deploys auf main nie gleichzeitig (heute gibt es nur einen Runner, das soll
+# auch mit einem zweiten gelten). Ein wartender Deploy wird durch einen neueren
+# ersetzt - der rollt ohnehin den ganzen Stand von main aus.
+concurrency:
+  group: ${{ github.event_name == 'push' && 'deploy-main' || format('pr-{0}', github.ref) }}
+  cancel-in-progress: false
+
 # Repo ist oeffentlich, der Runner ist self-hosted und die Vault-Credentials
 # liegen in seiner Umgebung (nicht in GitHub Secrets). Ein Fork-PR duerfte
 # deshalb NIE einen Job starten - er koennte die Workflow-Datei aendern und

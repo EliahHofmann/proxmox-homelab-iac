@@ -16,6 +16,9 @@
   "vulnerabilityAlerts": {
     "schedule": [
       "at any time"
+    ],
+    "automergeSchedule": [
+      "at any time"
     ]
   },
   "prHourlyLimit": 4,

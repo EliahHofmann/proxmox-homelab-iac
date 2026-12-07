@@ -196,6 +196,7 @@ def test_neu_aufbauen_nur_bei_konflikt():
 
 def test_sicherheitsupdates_warten_nicht_auf_das_wochenfenster():
     assert CONFIG["vulnerabilityAlerts"]["schedule"] == ["at any time"]
+    assert CONFIG["vulnerabilityAlerts"]["automergeSchedule"] == ["at any time"]
     # Im Wochenfenster muessen alle Dienst-Branches Platz haben, sonst staut es sich
     assert CONFIG["prHourlyLimit"] >= 4
 
