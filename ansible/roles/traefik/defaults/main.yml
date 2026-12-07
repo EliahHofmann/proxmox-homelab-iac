@@ -58,5 +58,7 @@ finance_internal_ip: "{{ hostvars[groups['tag_actualbudget'][0]]['ansible_host']
 # 8081 ist ein Keepalive-Proxy vor llama-swap (auf dem NAS): Cloudflare
 # bricht nach ~120 s ohne Daten ab, der Proxy haelt lange Anfragen am Leben.
 ki_subdomain: "ki"
-ki_internal_ip: "{{ hostvars[groups['tag_nasgate'][0]]['ansible_host'] }}"
+# Feste IP (wie in firewall/policy.yml): im PR-Trockenlauf gibt es den
+# Container noch nicht im Inventory
+ki_internal_ip: "192.168.178.52"
 ki_internal_port: "8081"
