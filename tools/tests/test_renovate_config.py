@@ -142,7 +142,9 @@ def test_patch_automerge_minor_major_never():
         assert set(r.get("matchUpdateTypes", [])) <= {"patch", "digest"}, r
         assert r.get("matchUpdateTypes"), "Automerge ohne matchUpdateTypes gilt fuer alles"
     assert CONFIG.get("automerge") is not True
-    assert CONFIG["schedule"] == ["after 1am and before 5am"]
+    # Einmal pro Woche, Nacht auf Sonntag 1-5 Uhr: jeder Renovate-Lauf belegt den
+    # einzigen Runner, jede Nacht staute das die eigenen Deploys
+    assert CONFIG["schedule"] == ["* 1-4 * * 0"]
     assert CONFIG["timezone"] == "Europe/Berlin" or ":timezone(Europe/Berlin)" in CONFIG["extends"]
 
 
@@ -184,6 +186,12 @@ def test_automerge_fenster_deckt_die_ganze_nacht():
     # Mit nur einer Stunde schaffte Renovate hoechstens einen Merge pro Nacht,
     # die Patch-PRs stauten sich ueber Tage.
     assert CONFIG["automergeSchedule"] == CONFIG["schedule"]
+
+
+def test_neu_aufbauen_nur_bei_konflikt():
+    # Sonst baut jede Aenderung an main alle offenen Update-PRs neu auf, und jeder
+    # Neuaufbau startet die ganze Pipeline (2026-12-07: 10 PRs, Stunden Stau)
+    assert CONFIG["rebaseWhen"] == "conflicted"
 
 
 def test_mariadb_bleibt_auf_der_lts_reihe():

@@ -1,17 +1,18 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "description": "Update-PRs fuer alle gepinnten Versionen. Patch/Digest: Automerge nach gruener Pipeline, nur nachts. Minor/Major: nur PR, nie automatisch.",
+  "description": "Update-PRs fuer alle gepinnten Versionen. Patch/Digest: Automerge nach gruener Pipeline, einmal pro Woche (Nacht auf Sonntag). Minor/Major: nur PR, nie automatisch.",
   "extends": [
     "config:recommended",
     "helpers:pinGitHubActionDigests"
   ],
   "timezone": "Europe/Berlin",
   "schedule": [
-    "after 1am and before 5am"
+    "* 1-4 * * 0"
   ],
   "automergeSchedule": [
-    "after 1am and before 5am"
+    "* 1-4 * * 0"
   ],
+  "rebaseWhen": "conflicted",
   "prHourlyLimit": 1,
   "separateMinorPatch": true,
   "platformAutomerge": false,
