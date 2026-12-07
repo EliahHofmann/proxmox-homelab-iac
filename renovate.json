@@ -13,7 +13,12 @@
     "* 1-4 * * 0"
   ],
   "rebaseWhen": "conflicted",
-  "prHourlyLimit": 1,
+  "vulnerabilityAlerts": {
+    "schedule": [
+      "at any time"
+    ]
+  },
+  "prHourlyLimit": 4,
   "separateMinorPatch": true,
   "platformAutomerge": false,
   "ignorePaths": [],

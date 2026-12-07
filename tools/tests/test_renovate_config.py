@@ -194,6 +194,12 @@ def test_neu_aufbauen_nur_bei_konflikt():
     assert CONFIG["rebaseWhen"] == "conflicted"
 
 
+def test_sicherheitsupdates_warten_nicht_auf_das_wochenfenster():
+    assert CONFIG["vulnerabilityAlerts"]["schedule"] == ["at any time"]
+    # Im Wochenfenster muessen alle Dienst-Branches Platz haben, sonst staut es sich
+    assert CONFIG["prHourlyLimit"] >= 4
+
+
 def test_mariadb_bleibt_auf_der_lts_reihe():
     # 11.8 ist LTS bis Juni 2028; 12.x/13.x sind kurzlebige Reihen.
     regeln = regel_fuer("mariadb")
