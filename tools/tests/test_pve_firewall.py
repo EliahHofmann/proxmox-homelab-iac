@@ -266,6 +266,12 @@ def test_trockenlauf_meldet_fehlenden_gast_ohne_fehler(capsys):
     assert "nicht gefunden" in capsys.readouterr().out
 
 
+def test_falsche_art_ist_auch_im_trockenlauf_ein_fehler():
+    # VMID vorhanden, aber VM statt Container: Tippfehler, kein neuer Gast
+    api = FakeApi({205: ("n1", "qemu")})
+    assert fw.run(api, policy(), apply=False, only=["qwen3"]) == 1
+
+
 class AppendingApi(FakeApi):
     """Eine API, die neue Regeln unten anhaengt - anders als PVE."""
 

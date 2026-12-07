@@ -241,7 +241,11 @@ def run(api, policy, apply, only=None):
         g = policy["guests"][name]
         res = resources.get(g["vmid"])
         kind = g.get("kind", "lxc")
-        if not res or res["type"] != kind:
+        if res and res["type"] != kind:
+            print(f"{name}: VMID {g['vmid']} ist {res['type']}, erwartet {kind}")
+            rc = 1
+            continue
+        if not res:
             # Im Trockenlauf (PR) gibt es neue Gaeste noch nicht: Terraform
             # legt sie erst nach dem Merge an. Beim Anwenden ist es ein Fehler.
             print(f"{name} ({kind} {g['vmid']}): nicht gefunden" + ("" if apply else " (noch nicht angelegt?)"))
