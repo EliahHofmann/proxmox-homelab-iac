@@ -258,6 +258,14 @@ def test_fehlender_gast_meldet_fehler_und_rest_laeuft(capsys):
     assert api.fw[205]["rules"]
 
 
+def test_trockenlauf_meldet_fehlenden_gast_ohne_fehler(capsys):
+    # Im PR legt Terraform neue Gaeste erst nach dem Merge an
+    api = FakeApi({205: ("n1", "lxc")})
+    rc = fw.run(api, policy(), apply=False)
+    assert rc == 0
+    assert "nicht gefunden" in capsys.readouterr().out
+
+
 class AppendingApi(FakeApi):
     """Eine API, die neue Regeln unten anhaengt - anders als PVE."""
 

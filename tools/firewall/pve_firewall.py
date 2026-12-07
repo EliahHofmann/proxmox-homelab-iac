@@ -242,8 +242,11 @@ def run(api, policy, apply, only=None):
         res = resources.get(g["vmid"])
         kind = g.get("kind", "lxc")
         if not res or res["type"] != kind:
-            print(f"{name} ({kind} {g['vmid']}): nicht gefunden")
-            rc = 1
+            # Im Trockenlauf (PR) gibt es neue Gaeste noch nicht: Terraform
+            # legt sie erst nach dem Merge an. Beim Anwenden ist es ein Fehler.
+            print(f"{name} ({kind} {g['vmid']}): nicht gefunden" + ("" if apply else " (noch nicht angelegt?)"))
+            if apply:
+                rc = 1
             continue
         try:
             changes = sync_guest(api, res["node"], kind, g["vmid"], render_guest(policy, name), apply)
