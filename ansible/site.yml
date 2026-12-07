@@ -78,6 +78,12 @@
   roles:
     - tailscale
 
+- name: Setup Weck-Tor zum NAS
+  hosts: tag_nasgate
+  become: true
+  roles:
+    - nasgate
+
 - name: Setup Monitoring Dienst
   hosts: tag_monitoring
   become: true

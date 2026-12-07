@@ -68,6 +68,20 @@ lxc_configs = {
     nameserver = "1.1.1.1"
     tags       = "tailscale"
   },
+  # Tor zum NAS: weckt ihn per Wake-on-LAN, wenn jemand ihn braucht
+  "nasgate" = {
+    vmid       = 104
+    target_node = "dell-optiplex-melchior"
+    hostname   = "nasgate"
+    ip         = "192.168.178.52/24"
+    cpu        = 1
+    memory     = 512
+    gw         = "192.168.178.1"
+    size       = "6G"
+    storage    = "local-lvm"
+    nameserver = "1.1.1.1"
+    tags       = "nasgate"
+  },
   "collabora" = {
     vmid       = 201
     target_node = "hp-server-balthasar" 

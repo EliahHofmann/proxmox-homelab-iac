@@ -104,7 +104,7 @@ def render_guest(policy, name):
         if a["guest"] not in policy["guests"]:
             raise ValueError(f"host_access fuer unbekannten Gast: {a['guest']}")
         if a["guest"] == name:
-            rules.append({"type": "out", "action": "ACCEPT", "dest": a["host"], "proto": "tcp",
+            rules.append({"type": "out", "action": "ACCEPT", "dest": a["host"], "proto": a.get("proto", "tcp"),
                           "dport": str(a["port"]), "comment": a.get("comment", "LAN-Server")})
     if g.get("isolated"):
         rules.append({"type": "out", **block, "dest": policy["lan"], "comment": "kein LAN"})
@@ -241,9 +241,16 @@ def run(api, policy, apply, only=None):
         g = policy["guests"][name]
         res = resources.get(g["vmid"])
         kind = g.get("kind", "lxc")
-        if not res or res["type"] != kind:
-            print(f"{name} ({kind} {g['vmid']}): nicht gefunden")
+        if res and res["type"] != kind:
+            print(f"{name}: VMID {g['vmid']} ist {res['type']}, erwartet {kind}")
             rc = 1
+            continue
+        if not res:
+            # Im Trockenlauf (PR) gibt es neue Gaeste noch nicht: Terraform
+            # legt sie erst nach dem Merge an. Beim Anwenden ist es ein Fehler.
+            print(f"{name} ({kind} {g['vmid']}): nicht gefunden" + ("" if apply else " (noch nicht angelegt?)"))
+            if apply:
+                rc = 1
             continue
         try:
             changes = sync_guest(api, res["node"], kind, g["vmid"], render_guest(policy, name), apply)

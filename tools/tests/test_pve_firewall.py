@@ -258,6 +258,20 @@ def test_fehlender_gast_meldet_fehler_und_rest_laeuft(capsys):
     assert api.fw[205]["rules"]
 
 
+def test_trockenlauf_meldet_fehlenden_gast_ohne_fehler(capsys):
+    # Im PR legt Terraform neue Gaeste erst nach dem Merge an
+    api = FakeApi({205: ("n1", "lxc")})
+    rc = fw.run(api, policy(), apply=False)
+    assert rc == 0
+    assert "nicht gefunden" in capsys.readouterr().out
+
+
+def test_falsche_art_ist_auch_im_trockenlauf_ein_fehler():
+    # VMID vorhanden, aber VM statt Container: Tippfehler, kein neuer Gast
+    api = FakeApi({205: ("n1", "qemu")})
+    assert fw.run(api, policy(), apply=False, only=["qwen3"]) == 1
+
+
 class AppendingApi(FakeApi):
     """Eine API, die neue Regeln unten anhaengt - anders als PVE."""
 
@@ -305,16 +319,38 @@ def test_halcyon_ueber_traefik_erreichbar():
     assert allows(g, "192.168.178.31", 1420) and allows(g, "+owner", 1420)
 
 
-def test_traefik_erreicht_die_ki_auf_dem_nas_nur_ueber_den_proxy():
-    out = rules(fw.render_guest(POLICY, "traefik"), "out")
+NAS_PORTS = {"22", "3389", "7860", "7862", "8080", "8081", "8188", "8770"}
+
+
+def test_nur_nasgate_erreicht_den_nas():
+    out = rules(fw.render_guest(POLICY, "nasgate"), "out")
     dests = [r.get("dest") for r in out]
-    ki = out[dests.index("192.168.178.51")]
-    assert ki["action"] == "ACCEPT" and ki["proto"] == "tcp" and ki["dport"] == "8081"
+    nas = out[dests.index("192.168.178.51")]
+    assert nas["action"] == "ACCEPT" and nas["proto"] == "tcp"
+    assert set(nas["dport"].split(",")) == NAS_PORTS
     # Die Freigabe muss vor der Sperre fuer Besitzer-Geraete stehen
     assert dests.index("192.168.178.51") < dests.index("+owner")
     # Der NAS bleibt fuer alle anderen Gaeste ein gesperrtes Besitzer-Geraet
-    for name in ("nextcloud", "finance", "jellyfin"):
+    for name in ("traefik", "nextcloud", "finance", "jellyfin"):
         assert "192.168.178.51" not in [r.get("dest") for r in rules(fw.render_guest(POLICY, name), "out")]
+
+
+def test_nasgate_darf_das_weck_paket_ins_lan_senden():
+    out = rules(fw.render_guest(POLICY, "nasgate"), "out")
+    dests = [r.get("dest") for r in out]
+    wol = out[dests.index("192.168.178.255")]
+    assert wol["action"] == "ACCEPT" and wol["proto"] == "udp" and wol["dport"] == "9"
+    assert dests.index("192.168.178.255") < dests.index("+owner")
+
+
+def test_nasgate_eingang_fuer_besitzer_und_traefik():
+    g = fw.render_guest(POLICY, "nasgate")
+    for port in ("2222", "3389", "7860", "7862", "8080", "8188", "8770"):
+        assert allows(g, "+owner", port), port
+    # Die KI-API von aussen kommt nur ueber Traefik
+    assert allows(g, "192.168.178.31", "8081")
+    assert not allows(g, "+owner", "8081")
+    assert not allows(g, "192.168.178.80", "8080")
 
 
 def test_freigabe_fuer_unbekannten_gast_ist_fehler():

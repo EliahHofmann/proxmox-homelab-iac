@@ -1,0 +1,27 @@
+---
+- name: Verzeichnis fuer das Weck-Tor
+  ansible.builtin.file:
+    path: "{{ nasgate_install_path }}"
+    state: directory
+    mode: "0755"
+
+- name: Weck-Tor bereitstellen
+  ansible.builtin.copy:
+    src: nas_wake_proxy.py
+    dest: "{{ nasgate_install_path }}/nas_wake_proxy.py"
+    mode: "0755"
+  notify: Weck-Tor neu starten
+
+- name: Systemd-Dienst fuer das Weck-Tor
+  ansible.builtin.template:
+    src: nas-wake-proxy.service.j2
+    dest: /etc/systemd/system/nas-wake-proxy.service
+    mode: "0644"
+  notify: Weck-Tor neu starten
+
+- name: Weck-Tor aktivieren und starten
+  ansible.builtin.systemd_service:
+    name: nas-wake-proxy
+    enabled: true
+    state: started
+    daemon_reload: true

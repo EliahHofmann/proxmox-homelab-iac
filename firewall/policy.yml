@@ -17,6 +17,8 @@ guests:
   cloudflared: {vmid: 102, ip: 192.168.178.32, mode: enforce}
   # Leitet die Verbindungen der Besitzer-Geraete ins LAN weiter
   tailscale:   {vmid: 103, ip: 192.168.178.33, mode: enforce, owner_proxy: true}
+  # Tor zum NAS: nimmt Verbindungen an und weckt den NAS per Wake-on-LAN
+  nasgate:     {vmid: 104, ip: 192.168.178.52, mode: enforce}
   nextcloud:   {vmid: 200, ip: 192.168.178.80, mode: enforce}
   collabora:   {vmid: 201, ip: 192.168.178.81, mode: enforce}
   vaultwarden: {vmid: 202, ip: 192.168.178.82, mode: enforce}
@@ -47,9 +49,12 @@ node_access:
 # LAN-Server ausserhalb von Proxmox zaehlen als Besitzer-Geraete und sind fuer
 # Gaeste gesperrt. Ausnahmen gezielt pro Gast und Port:
 host_access:
-  # KI-API: Traefik leitet ki.<domain>/v1 an llama-swap auf dem NAS weiter
-  # (8081 = Keepalive-Proxy vor llama-swap)
-  - {guest: traefik, host: 192.168.178.51, port: 8081, comment: "KI-API (NAS)"}
+  # Der NAS schlaeft, wenn niemand ihn braucht. Alles laeuft ueber nasgate,
+  # das ihn bei Bedarf weckt (22 SSH, 3389 RDP, 7860/7862/8188 Web-UIs,
+  # 8080 llama-swap, 8081 Keepalive-Proxy der KI-API, 8770 MCP)
+  - {guest: nasgate, host: 192.168.178.51, port: "22,3389,7860,7862,8080,8081,8188,8770", comment: "NAS"}
+  # Magic Packet als Broadcast ins LAN
+  - {guest: nasgate, host: 192.168.178.255, port: 9, proto: udp, comment: "Wake-on-LAN"}
 
 # Absender: owner, lan, nodes, guests oder Gast-Namen
 in:
@@ -61,6 +66,11 @@ in:
     - {port: "80,443", from: [lan]}
   tailscale:
     - {proto: udp, from: [owner]}
+  nasgate:
+    # 2222 = SSH des NAS (22 ist nasgate selbst)
+    - {port: "2222,3389,7860,7862,8080,8188,8770", from: [owner]}
+    # KI-API von aussen
+    - {port: 8081, from: [traefik]}
   monitoring:
     # Logs nur ueber den Loki-Waechter (HTTPS + Passwort); Loki selbst ist
     # nur auf der VM erreichbar (Grafana, Pruefungen, Fehlersuche per SSH)

@@ -1,0 +1,16 @@
+---
+# Pruefung nach dem Deploy, aufgerufen von verify.yml. Weckt den NAS nicht:
+# geprueft wird nur, dass das Tor laeuft und auf allen Ports lauscht.
+- name: Lauschende Ports lesen
+  ansible.builtin.command: ss -Hltn
+  register: nasgate_listen
+  changed_when: false
+  check_mode: false
+
+- name: Weck-Tor laeuft und lauscht auf allen Ports
+  ansible.builtin.assert:
+    that: >-
+      nasgate_listen.stdout is search('[:.]' ~ (item.split(':')[0]) ~ '\s')
+    fail_msg: "Weck-Tor lauscht nicht auf Port {{ item.split(':')[0] }} (journalctl -u nas-wake-proxy)"
+    quiet: true
+  loop: "{{ nasgate_ports.split(',') }}"
