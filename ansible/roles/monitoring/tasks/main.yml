@@ -270,7 +270,7 @@
   when: alertmanager_config is changed or alertmanager_ca is changed or alertmanager_secrets is changed
   changed_when: true
 
-- name: blackbox-exporter neu starten, wenn sich seine Module geaendert haben
+- name: Blackbox-Exporter neu starten, wenn sich seine Module geaendert haben
   ansible.builtin.command: docker restart blackbox
   when: blackbox_config is changed and not ansible_check_mode
   changed_when: true
