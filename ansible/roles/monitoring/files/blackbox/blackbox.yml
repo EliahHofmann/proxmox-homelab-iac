@@ -1,0 +1,10 @@
+---
+# Module des blackbox-exporters. http_2xx folgt Weiterleitungen (Login-Seiten)
+# und prueft das Zertifikat; das Ablaufdatum wertet eine eigene Regel aus.
+modules:
+  http_2xx:
+    prober: http
+    timeout: 10s
+    http:
+      preferred_ip_protocol: ip4
+      follow_redirects: true

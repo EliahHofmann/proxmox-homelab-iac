@@ -130,3 +130,37 @@ tests:
           - exp_labels: { severity: warning, finance_job: bank_import, instance: "192.0.2.87:9000", job: finance-webhook }
             exp_annotations:
               summary: "Finance-Job bank_import lief seit ueber 26 Stunden nicht erfolgreich"
+
+  # Dienst-Pruefung: Paperless antwortet seit 6 min nicht -> kritisch, Immich
+  # nur 3 min (kurzer Neustart) -> noch still.
+  - interval: 1m
+    input_series:
+      - series: 'probe_success{dienst="paperless",instance="https://papiere.example.org/",job="dienste"}'
+        values: "1 0x10"
+      - series: 'probe_success{dienst="immich",instance="https://fotos.example.org/",job="dienste"}'
+        values: "1x4 0x3 1x3"
+    alert_rule_test:
+      - eval_time: 7m
+        alertname: DienstAntwortetNicht
+        exp_alerts:
+          - exp_labels: { severity: critical, dienst: paperless, instance: "https://papiere.example.org/", job: dienste }
+            exp_annotations:
+              summary: "paperless antwortet nicht (https://papiere.example.org/)"
+      - eval_time: 3m
+        alertname: DienstAntwortetNicht
+        exp_alerts: []
+
+  # Zertifikat laeuft in 10 Tagen ab -> Warnung, das andere hat noch 30 Tage.
+  - interval: 1m
+    input_series:
+      - series: 'probe_ssl_earliest_cert_expiry{dienst="paperless",instance="https://papiere.example.org/",job="dienste"}'
+        values: "864000x100"
+      - series: 'probe_ssl_earliest_cert_expiry{dienst="immich",instance="https://fotos.example.org/",job="dienste"}'
+        values: "2592000x100"
+    alert_rule_test:
+      - eval_time: 90m
+        alertname: ZertifikatLaeuftBaldAb
+        exp_alerts:
+          - exp_labels: { severity: warning, dienst: paperless, instance: "https://papiere.example.org/", job: dienste }
+            exp_annotations:
+              summary: "Zertifikat von paperless laeuft in 9 Tagen ab"

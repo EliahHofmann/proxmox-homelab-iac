@@ -86,6 +86,28 @@ services:
     networks:
       - monitoring
 
+  # Prueft die Dienste per HTTPS ueber Traefik im LAN. Die Namen zeigen per
+  # extra_hosts direkt auf Traefik, damit der Weg nicht ueber Cloudflare geht.
+  blackbox:
+    image: prom/blackbox-exporter:v0.30.0
+    container_name: blackbox
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:9115:9115"
+    command:
+      - '--config.file=/etc/blackbox/blackbox.yml'
+    volumes:
+      # Ordner statt Einzeldatei, sonst sieht der Container neue Inodes nicht
+      - '{{ monitoring_install_path }}/blackbox:/etc/blackbox:ro'
+{% if monitoring_dienst_checks | selectattr('sub') | list %}
+    extra_hosts:
+{% for d in monitoring_dienst_checks | selectattr('sub') %}
+      - "{{ d.sub }}.{{ monitoring_domain }}:{{ monitoring_traefik_ip }}"
+{% endfor %}
+{% endif %}
+    networks:
+      - monitoring
+
   pve-exporter:
     image: prompve/prometheus-pve-exporter:3.10.1
     container_name: pve-exporter
