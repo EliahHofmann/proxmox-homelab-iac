@@ -17,6 +17,9 @@ def render(**extra):
         "hostvars": hostvars,
         "monitoring_excluded_hosts": ["Kali-Linux-Prax", "Sandbox", "Minecraft"],
         "proxmox_node_ips": ["192.0.2.1", "192.0.2.2"],
+        "monitoring_domain": "example.org",
+        "monitoring_dienst_checks": [{"name": "paperless", "sub": "papiere"},
+                                     {"name": "leer", "sub": ""}],
     }
     ctx.update(extra)
     text = jinja2.Environment(undefined=jinja2.StrictUndefined).from_string(TEMPLATE.read_text()).render(**ctx)
@@ -42,3 +45,23 @@ def test_alertmanager_und_regeln_sind_verdrahtet():
     cfg = render()
     assert cfg["rule_files"] == ["/etc/prometheus/rules/*.yml"]
     assert cfg["alerting"]["alertmanagers"][0]["static_configs"][0]["targets"] == ["alertmanager:9093"]
+
+
+def test_dienst_checks_laufen_ueber_den_blackbox_exporter():
+    j = job(render(), "dienste")
+    assert j["metrics_path"] == "/probe"
+    assert j["params"] == {"module": ["http_2xx"]}
+    assert j["static_configs"] == [{"targets": ["https://papiere.example.org/"],
+                                    "labels": {"dienst": "paperless"}}]
+    ersatz = [r for r in j["relabel_configs"] if r.get("target_label") == "__address__"]
+    assert ersatz[0]["replacement"] == "blackbox:9115"
+
+
+def test_dienst_ohne_subdomain_wird_ausgelassen():
+    ziele = [z for sc in job(render(), "dienste")["static_configs"] for z in sc["targets"]]
+    assert all(".example.org/" in z and not z.startswith("https://.") for z in ziele)
+
+
+def test_ohne_dienste_kein_dienste_job():
+    cfg = render(monitoring_dienst_checks=[])
+    assert all(j["job_name"] != "dienste" for j in cfg["scrape_configs"])

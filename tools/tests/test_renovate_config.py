@@ -97,6 +97,7 @@ EXPECTED = {
     "nginx",
     "prom/prometheus",
     "prom/alertmanager",
+    "prom/blackbox-exporter",
     "prom/node-exporter",
     "prompve/prometheus-pve-exporter",
     "grafana/grafana",

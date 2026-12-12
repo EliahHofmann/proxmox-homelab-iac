@@ -47,3 +47,26 @@ scrape_configs:
         - '{{ hostvars[host].ansible_host }}:9000'
 {% endfor %}
 {% endif %}
+  # Dienst-Pruefung: der blackbox-exporter ruft jeden Dienst per HTTPS ueber
+  # Traefik im LAN ab (Namen zeigen per extra_hosts auf Traefik, nicht auf Cloudflare).
+{% set dienste = monitoring_dienst_checks | selectattr('sub') | list %}
+{% if dienste %}
+  - job_name: 'dienste'
+    scrape_interval: 60s
+    metrics_path: /probe
+    params:
+      module: [http_2xx]
+    static_configs:
+{% for d in dienste %}
+      - targets: ['https://{{ d.sub }}.{{ monitoring_domain }}/']
+        labels:
+          dienst: '{{ d.name }}'
+{% endfor %}
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: __param_target
+      - source_labels: [__param_target]
+        target_label: instance
+      - target_label: __address__
+        replacement: blackbox:9115
+{% endif %}

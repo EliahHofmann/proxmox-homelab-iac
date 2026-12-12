@@ -17,3 +17,19 @@ alert_smtp_password: "{{ lookup('env', 'SMTP_PASSWORD') }}"
 alert_mail_to: "{{ lookup('env', 'MAIL_TO') }}"
 alert_ntfy_password: "{{ lookup('env', 'NTFY_PUBLISHER_PASSWORD') }}"
 alertmanager_ntfy_url: "http://192.168.178.87:8082/homelab-alarme?template=alertmanager"
+
+# Dienst-Pruefung (blackbox-exporter): HTTPS ueber Traefik im LAN, Alarm nach 5 min.
+# Subdomains kommen wie bei Traefik aus Vault; leere Eintraege werden ausgelassen.
+# Bewusst ohne die KI-API: jede Pruefung wuerde den schlafenden NAS wecken.
+monitoring_domain: "{{ lookup('env', 'DOMAIN_NAME') }}"
+monitoring_traefik_ip: "{{ hostvars[groups['tag_traefik'][0]]['ansible_host'] }}"
+monitoring_dienst_checks:
+  - { name: vaultwarden, sub: "{{ lookup('env', 'VAULT_SUBDOMAIN') }}" }
+  - { name: nextcloud, sub: "{{ lookup('env', 'NEXTCLOUD_SUBDOMAIN') }}" }
+  - { name: collabora, sub: "{{ lookup('env', 'OFFICE_SUBDOMAIN') }}" }
+  - { name: immich, sub: "{{ lookup('env', 'IMMICH_SUBDOMAIN') }}" }
+  - { name: paperless, sub: "{{ lookup('env', 'PAPERLESS_SUBDOMAIN') }}" }
+  - { name: jellyfin, sub: "{{ lookup('env', 'JELLYFIN_SUBDOMAIN') }}" }
+  - { name: halcyon, sub: "{{ lookup('env', 'HALCYON_SUBDOMAIN') }}" }
+  - { name: firefly, sub: finanzen }
+  - { name: ntfy, sub: ntfy }

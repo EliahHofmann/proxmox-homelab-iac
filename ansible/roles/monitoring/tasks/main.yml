@@ -185,6 +185,14 @@
   no_log: true
   register: loki_gateway_config
 
+- name: Konfiguration des blackbox-exporters
+  ansible.builtin.copy:
+    src: blackbox/
+    dest: "{{ monitoring_install_path }}/blackbox/"
+    mode: "0644"
+    directory_mode: "0755"
+  register: blackbox_config
+
 - name: Monitoring docker-compose.yml generieren
   ansible.builtin.template:
     src: docker-compose.yml.j2
@@ -260,6 +268,11 @@
 - name: Alertmanager neu starten, wenn sich Konfiguration oder Passwoerter geaendert haben
   ansible.builtin.command: docker restart alertmanager
   when: alertmanager_config is changed or alertmanager_ca is changed or alertmanager_secrets is changed
+  changed_when: true
+
+- name: blackbox-exporter neu starten, wenn sich seine Module geaendert haben
+  ansible.builtin.command: docker restart blackbox
+  when: blackbox_config is changed and not ansible_check_mode
   changed_when: true
 
 # Gleiches Inode-Problem: ohne Neustart liest der Exporter weiter den alten Token
