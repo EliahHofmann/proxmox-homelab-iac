@@ -94,6 +94,25 @@ groups:
         annotations:
           summary: "Gast {{ $labels.id }} ist gestoppt, soll aber laufen"
 
+  # Dienst-Pruefung per blackbox-exporter (HTTPS ueber Traefik im LAN)
+  - name: dienste
+    rules:
+      - alert: DienstAntwortetNicht
+        expr: probe_success{job="dienste"} == 0
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "{{ $labels.dienst }} antwortet nicht ({{ $labels.instance }})"
+
+      - alert: ZertifikatLaeuftBaldAb
+        expr: floor((probe_ssl_earliest_cert_expiry{job="dienste"} - time()) / 86400) < 14
+        for: 1h
+        labels:
+          severity: warning
+        annotations:
+          summary: "Zertifikat von {{ $labels.dienst }} laeuft in {{ $value }} Tagen ab"
+
   - name: finance
     rules:
       - alert: FinanceJobVeraltet
