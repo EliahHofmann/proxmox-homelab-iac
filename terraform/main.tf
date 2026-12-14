@@ -2,7 +2,7 @@ terraform {
   required_providers {
     proxmox = {
       source = "telmate/proxmox"
-      version = "3.0.2-rc07"
+      version = "3.0.2-rc10"
     }
   }
   backend "s3" {
@@ -92,8 +92,10 @@ resource "proxmox_vm_qemu" "vms" {
   # beiden Disks zu tauschen - das wuerde die Systemplatte der VM ueberschreiben.
   # Bis Provider/State sauber sind: Disks nicht anfassen.
   # startup_shutdown taucht nur als Provider-Drift auf, wird hier nie gesetzt.
+  # vm_state: ab 3.0.2-rc08 plant der Provider "running" -> null. Den Ein/Aus-
+  # Zustand der VMs soll Terraform nicht verwalten, also keinen Neustart riskieren.
   lifecycle {
-    ignore_changes = [disk, startup_shutdown, sshkeys]
+    ignore_changes = [disk, startup_shutdown, sshkeys, vm_state]
   }
 }
 
