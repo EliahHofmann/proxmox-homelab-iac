@@ -14,6 +14,7 @@
     - 9090/-/ready
     - 9100/metrics
     - 9221/
+    - 9115/-/healthy
 
 # Loki braucht nach dem Start eine Weile bis ready
 - name: Loki ist bereit

@@ -263,6 +263,27 @@
   failed_when: false
   when: common_openipmi is changed and not ansible_check_mode
 
+# nvme-cli steckt in der Debian-12-Vorlage; nvmf-autoconnect will NVMe ueber
+# das Netz verbinden und scheitert ohne /dev/nvme-fabrics bei jedem Start
+- name: NVMe-Fabrics-Geraet suchen
+  ansible.builtin.stat:
+    path: /dev/nvme-fabrics
+  register: common_nvmf_dev
+
+- name: Nvmf-autoconnect ohne NVMe-Fabrics abschalten
+  ansible.builtin.systemd_service:
+    name: nvmf-autoconnect
+    state: stopped
+    masked: true
+  register: common_nvmf
+  when: "'nvme-cli' in ansible_facts.packages and not common_nvmf_dev.stat.exists"
+
+- name: Fehlerzustand von nvmf-autoconnect zuruecksetzen
+  ansible.builtin.command: systemctl reset-failed nvmf-autoconnect.service
+  changed_when: true
+  failed_when: false
+  when: common_nvmf is changed and not ansible_check_mode
+
 # Ein Vault-Upgrade startet den Dienst neu -> versiegelt -> kein Deploy mehr.
 # Debian-Security fasst das HashiCorp-Repo zwar nicht an; der Hold sichert
 # auch gegen ein versehentliches apt upgrade.
