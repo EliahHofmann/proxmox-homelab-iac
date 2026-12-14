@@ -153,6 +153,16 @@
       "automerge": false
     },
     {
+      "description": "Firefly-Importer nie automatisch: 2.3.12 hat das Format der external_id geaendert, der Import legte dadurch 140 Buchungen doppelt an",
+      "matchPackageNames": [
+        "fireflyiii/data-importer"
+      ],
+      "automerge": false,
+      "labels": [
+        "update-manual"
+      ]
+    },
+    {
       "description": "MariaDB bleibt auf der LTS-Reihe 11.8 (Support bis 06/2028), nur Patches",
       "matchPackageNames": [
         "mariadb"
