@@ -1,0 +1,24 @@
+http:
+  # Gemeinsame Middlewares fuer Anfragen, die ueber den Cloudflare-Tunnel kommen.
+  #
+  # Hinter dem Tunnel ist der Absender immer cloudflared (eine LAN-Adresse),
+  # eine IP-Liste kann extern und intern also nicht trennen. Der Tunnel setzt
+  # dafuer den Header Cf-Connecting-IP mit der echten Client-Adresse; im LAN
+  # (AdGuard zeigt direkt auf Traefik) fehlt er. Die Router "...-extern"
+  # greifen deshalb nur, wenn der Header gesetzt ist.
+  middlewares:
+    # Antwortet immer mit 403: niemand hat die Adresse 127.0.0.1 hinter dem Tunnel.
+    sperre-extern:
+      ipAllowList:
+        sourceRange: ["127.0.0.1/32"]
+
+    # Grober Flutschutz je echter Client-Adresse. Das Passwort-Raten bremsen
+    # die Dienste selbst (Vaultwarden: IP_HEADER, Nextcloud: Brute-Force-Schutz).
+    # Grosszuegig, weil Tresor-Icons und Datei-Sync viele kleine Anfragen machen.
+    ratelimit-extern:
+      rateLimit:
+        average: 20
+        period: 1s
+        burst: 200
+        sourceCriterion:
+          requestHeaderName: "Cf-Connecting-IP"

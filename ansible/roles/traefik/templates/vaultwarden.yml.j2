@@ -1,11 +1,40 @@
 http:
   routers:
+    # Im LAN (ohne Cf-Connecting-IP): alles erreichbar, auch /admin
     vaultwarden-router:
       rule: "Host(`{{ vault_subdomain }}.{{ domain_name }}`)"
       service: "vaultwarden-service"
       entryPoints: ["websecure"]
       priority: 10
 
+      tls:
+        certResolver: cloudflare
+        domains:
+          - main: "{{ domain_name }}"
+            sans:
+                - "*.{{ domain_name }}"
+
+    # Ueber den Tunnel: Tresor ja, mit Rate-Limit (siehe extern-schutz.yml)
+    vaultwarden-extern:
+      rule: "Host(`{{ vault_subdomain }}.{{ domain_name }}`) && HeaderRegexp(`Cf-Connecting-IP`, `.+`)"
+      service: "vaultwarden-service"
+      entryPoints: ["websecure"]
+      middlewares: ["ratelimit-extern"]
+      priority: 20
+      tls:
+        certResolver: cloudflare
+        domains:
+          - main: "{{ domain_name }}"
+            sans:
+                - "*.{{ domain_name }}"
+
+    # Ueber den Tunnel: Verwaltungskonsole gesperrt (403)
+    vaultwarden-admin-extern:
+      rule: "Host(`{{ vault_subdomain }}.{{ domain_name }}`) && PathPrefix(`/admin`) && HeaderRegexp(`Cf-Connecting-IP`, `.+`)"
+      service: "vaultwarden-service"
+      entryPoints: ["websecure"]
+      middlewares: ["sperre-extern"]
+      priority: 30
       tls:
         certResolver: cloudflare
         domains:
