@@ -1,0 +1,43 @@
+# Soll-Zustand der oeffentlichen Domain, geprueft von domain_wache.py.
+# {domain} wird zur Laufzeit ersetzt (Repo ist oeffentlich, die Domain
+# kommt aus dem Actions-Secret WATCH_DOMAIN).
+#
+# Wer einen Eintrag im Cloudflare-Panel aendert, aendert ihn auch hier -
+# sonst wird die Wache rot. Genau das ist ihr Zweck.
+
+nameservers:
+  - iris.ns.cloudflare.com
+  - maxim.ns.cloudflare.com
+
+mx:
+  - 10 mail.protonmail.ch
+  - 20 mailsec.protonmail.ch
+
+# Exakt. Umstellung auf -all erst nach 2-4 Wochen DMARC-Berichten.
+spf: "v=spf1 include:_spf.protonmail.ch ~all"
+
+# Nur diese Tags werden verglichen; weitere duerfen dastehen.
+dmarc:
+  p: quarantine
+  pct: 100
+  rua: "mailto:dmarc-berichte@{domain}"
+
+caa:
+  # Fuer Traefik (Let's Encrypt, DNS-Challenge, Wildcard)
+  required:
+    - '0 issue "letsencrypt.org"'
+    - '0 issuewild "letsencrypt.org"'
+  # Ergaenzt Cloudflare selbst fuer die Kantenzertifikate (Universal SSL),
+  # stehen nicht im Panel. Abgelesen 17.12.2026.
+  allowed:
+    - '0 issue "comodoca.com"'
+    - '0 issue "digicert.com; cansignhttpexchanges=yes"'
+    - '0 issue "pki.goog; cansignhttpexchanges=yes"'
+    - '0 issue "ssl.com"'
+    - '0 issuewild "comodoca.com"'
+    - '0 issuewild "digicert.com; cansignhttpexchanges=yes"'
+    - '0 issuewild "pki.goog; cansignhttpexchanges=yes"'
+    - '0 issuewild "ssl.com"'
+
+# Zertifikate der oeffentlichen Hostnamen (Kante) muessen noch so lange gelten
+cert_min_days: 14

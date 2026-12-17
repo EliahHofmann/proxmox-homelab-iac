@@ -5,6 +5,10 @@ services:
         restart: always
         environment:
             - WEBSOCKET_ENABLED=true
+            # Echte Client-Adresse fuer Login-Sperren und Logs. Ohne den Header
+            # (Zugriff im LAN) nimmt Vaultwarden die Adresse der Verbindung.
+            # Achtung: ein ip_header-Eintrag in vw-data/config.json geht vor.
+            - IP_HEADER=CF-Connecting-IP
             # Argon2-Hash enthaelt $, Compose wuerde ihn sonst als Variable lesen
             - ADMIN_TOKEN={{ vaultwarden_admin_token | replace('$', '$$') }}
         volumes:

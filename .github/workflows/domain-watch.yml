@@ -1,0 +1,33 @@
+name: Domain-Wache (stuendlich)
+
+# Prueft DNS (NS, MX, SPF, DMARC, CAA) und die oeffentlichen Dienste von
+# aussen gegen tools/domain/domain.expected.yml. Laeuft bewusst auf einem
+# GitHub-Runner, nicht im Homelab: so meldet sie auch einen Ausfall des
+# ganzen Homelabs. Rot = GitHub schickt die Fehler-Mail des Laufs.
+#
+# Kein Vault, keine Zugangsdaten: Domain und Hostnamen kommen aus den
+# Actions-Secrets WATCH_DOMAIN und WATCH_HOSTS und werden im Log maskiert.
+on:
+  schedule:
+    - cron: '23 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  domain-wache:
+    if: github.repository == 'EliahHofmann/proxmox-homelab-iac'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Domain pruefen
+        env:
+          WATCH_DOMAIN: ${{ secrets.WATCH_DOMAIN }}
+          WATCH_HOSTS: ${{ secrets.WATCH_HOSTS }}
+        run: |
+          python3 -c "import yaml" 2>/dev/null || python3 -m pip install --quiet pyyaml
+          python3 tools/domain/domain_wache.py

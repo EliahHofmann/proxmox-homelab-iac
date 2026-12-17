@@ -23,6 +23,7 @@
     dest: "{{ config_dest }}/{{ item.dest }}"
     mode: "0644"
   loop:
+    - { src: "extern-schutz.yml.j2", dest: "extern-schutz.yml" }
     - { src: "vaultwarden.yml.j2", dest: "vaultwarden.yml" }
     - { src: "nextcloud.yml.j2", dest: "nextcloud.yml" }
     - { src: "office-nextcloud.yml.j2", dest: "office.yml" }
