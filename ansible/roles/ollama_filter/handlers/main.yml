@@ -1,6 +1,8 @@
 ---
+# Im Probelauf gibt es den Dienst beim ersten Mal noch nicht
 - name: Ollama-Filter neu starten
   ansible.builtin.systemd_service:
     name: ollama-filter
     state: restarted
     daemon_reload: true
+  ignore_errors: "{{ ansible_check_mode }}"
