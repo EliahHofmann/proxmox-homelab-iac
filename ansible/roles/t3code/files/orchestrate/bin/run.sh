@@ -1,33 +1,46 @@
 #!/usr/bin/env bash
 # Runs one worker task with OpenCode on a home-server model.
-# Usage: run.sh MODEL REPO PROMPT_FILE TIMEOUT_MIN LOG
-# Writes LOG (worker output) and LOG.meta (rc, seconds, commits) when done.
+# Usage: [ORCH_NET=1] run.sh MODEL REPO PROMPT_FILE TIMEOUT_MIN LOG  (ORCH_NET=1: full network, owner's OK)
+#
+# The worker never touches REPO: it works in a throwaway clone inside the sandbox.
+# Afterwards only its commits are fetched into REPO and fast-forwarded; nothing from
+# the clone's .git (config, hooks) is ever used outside the sandbox.
+# Writes LOG and LOG.meta: rc, seconds, commits, dirty (uncommitted files left in the
+# clone; the clone is kept for inspection then, path in work=).
 set -u
 MODEL="$1"; REPO="$2"; PROMPT="$3"; TIMEOUT_MIN="$4"; LOG="$5"
+BIN="$(cd "$(dirname "$0")" && pwd -P)"
 mkdir -p "$(dirname "$LOG")"
 rm -f "$LOG.meta"
-cd "$REPO" || { echo "rc=2 seconds=0 error=no-repo" > "$LOG.meta"; exit 2; }
+meta() { echo "$* model=$MODEL" > "$LOG.meta"; }
+cd "$REPO" 2>/dev/null || { meta "rc=2 seconds=0 error=no-repo"; exit 2; }
 REPO="$(pwd -P)"
 export GIT_CONFIG_NOSYSTEM=1
-G="git --no-optional-locks -c core.fsmonitor= -c core.hooksPath=/dev/null -c core.attributesFile=/dev/null"
-before=$($G rev-parse --verify --quiet HEAD || echo none)
+G=(git --no-optional-locks -c core.fsmonitor= -c core.hooksPath=/dev/null -c core.attributesFile=/dev/null)
+[ -z "$("${G[@]}" status --porcelain)" ] || { meta "rc=2 seconds=0 error=repo-not-clean"; exit 2; }
+before=$("${G[@]}" rev-parse --verify --quiet HEAD) || { meta "rc=2 seconds=0 error=no-commit"; exit 2; }
+branch=$("${G[@]}" symbolic-ref --short HEAD)
+WORK="$(mktemp -d /tmp/orch-work.XXXXXX)"
+"${G[@]}" clone --quiet --no-local --branch "$branch" "$REPO" "$WORK/repo" || { meta "rc=2 seconds=0 error=clone"; exit 2; }
+git -C "$WORK/repo" config user.name "$("${G[@]}" config user.name || echo worker)"
+git -C "$WORK/repo" config user.email "$("${G[@]}" config user.email || echo worker@localhost)"
 start=$(date +%s)
 TASK="$(cat "$PROMPT")"
-# The worker auto-approves its own tool calls, so it runs in the sandbox (sandbox.sh)
-timeout "${TIMEOUT_MIN}m" "$(dirname "$0")/sandbox.sh" "$REPO" -- \
+net=(); [ "${ORCH_NET:-0}" = 1 ] && net=(--net)
+timeout "${TIMEOUT_MIN}m" "$BIN/sandbox.sh" "$WORK/repo" --git-rw "${net[@]}" -- \
   opencode run --auto --archived --standalone \
   --model "nas/$MODEL" --title "orchestrate $(basename "$REPO") $(basename "$PROMPT")" \
   "$TASK" > "$LOG" 2>&1
 rc=$?
-# .git must still be the same real directory, otherwise do not touch it
-if [ ! -d .git ] || [ -L .git ]; then
-  echo "rc=$rc seconds=$(( $(date +%s) - start )) error=git-dir-replaced model=$MODEL" > "$LOG.meta"; exit 3
+secs=$(( $(date +%s) - start ))
+# Untrusted clone: only fetch objects from it (no hooks, no checkout there)
+"${G[@]}" -c protocol.file.allow=always fetch --quiet --no-tags "file://$WORK/repo" \
+  "+refs/heads/$branch:refs/orchestrate/last" 2>>"$LOG"
+if ! "${G[@]}" merge-base --is-ancestor "$before" refs/orchestrate/last 2>/dev/null; then
+  meta "rc=$rc seconds=$secs error=history-rewritten work=$WORK"; exit 3
 fi
-after=$($G rev-parse --verify --quiet HEAD || echo none)
-if [ "$before" = "none" ]; then
-  commits=$($G rev-list --count HEAD 2>/dev/null || echo 0)
-else
-  commits=$($G rev-list --count "$before..HEAD" 2>/dev/null || echo 0)
-fi
-dirty=$($G status --porcelain | wc -l)
-echo "rc=$rc seconds=$(( $(date +%s) - start )) commits=$commits dirty=$dirty model=$MODEL" > "$LOG.meta"
+"${G[@]}" merge --quiet --ff-only refs/orchestrate/last 2>>"$LOG"
+commits=$("${G[@]}" rev-list --count "$before..HEAD")
+dirty=$("$BIN/sandbox.sh" "$WORK/repo" -- git status --porcelain 2>/dev/null | wc -l)
+if [ "$dirty" = 0 ]; then rm -rf "$WORK"; work=; else work=" work=$WORK"; fi
+meta "rc=$rc seconds=$secs commits=$commits dirty=$dirty$work"

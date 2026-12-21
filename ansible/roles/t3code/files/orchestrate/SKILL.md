@@ -9,12 +9,15 @@ A home-server model writes all application code through OpenCode. Claude writes 
 the task prompts and the acceptance checks, starts the runs, reviews the result and sends
 short corrections. Claude never writes or patches application code in this skill.
 
-This is the server version of the owner's `/vibe` workflow. The worker runs on this machine
-in a bubblewrap sandbox (`bin/sandbox.sh`): its home is empty except the OpenCode program
-and config, it can write only inside the repo (not `.git/config`, `.git/hooks`,
-`.git/info`), and it cannot see SSH keys, the Claude login, T3 data, other projects,
-other OpenCode sessions or `~/.orchestrate` (your checks). The repo needs a real `.git`
-directory.
+This is the server version of the owner's `/vibe` workflow. The worker never touches the
+real repo: `bin/run.sh` clones it to a throwaway directory, runs OpenCode there in a
+bubblewrap sandbox (`bin/sandbox.sh`), then fetches only its commits and fast-forwards the
+real repo. Inside the sandbox the home is empty except the OpenCode program and config;
+SSH keys, the Claude login, T3 data, other projects, other OpenCode sessions and
+`~/.orchestrate` (your checks) are invisible. There is no network except the model API
+(no GitHub, no package downloads, no local services). If a task really needs packages
+from the internet, ask the owner, then start `run.sh` with `ORCH_NET=1` in front. There is no SSH access to
+the NAS.
 
 Worker code is untrusted until reviewed. Run the project's tests and your checks through
 the sandbox too, and run git with hooks and fsmonitor off:
@@ -24,8 +27,7 @@ S=~/.claude/skills/orchestrate/bin/sandbox.sh
 $S ~/projekte/NAME -- python3 -m pytest -q
 $S ~/projekte/NAME --ro ~/.orchestrate/NAME/checks -- python3 ~/.orchestrate/NAME/checks/check.py
 git --no-optional-locks -c core.fsmonitor= -c core.hooksPath=/dev/null -c core.attributesFile=/dev/null -C ~/projekte/NAME log --oneline
-``` There is no SSH
-access to the NAS.
+```
 
 ## Topology
 
@@ -33,7 +35,7 @@ access to the NAS.
 |---|---|
 | projects | `~/projekte/<name>/`, a git repo each. A new folder there that is a T3 project gets a private GitHub repo from the project watcher within 2 minutes; register it with `t3 project add --title <name> ~/projekte/<name>` |
 | run one task | `~/.claude/skills/orchestrate/bin/run.sh MODEL REPO PROMPT_FILE TIMEOUT_MIN LOG` |
-| result | `LOG.meta`: `rc` (124 = timeout), `seconds`, `commits` (new since start), `dirty` (uncommitted files) |
+| result | `LOG.meta`: `rc` (124 = timeout), `seconds`, `commits` (new since start), `dirty` (uncommitted files left in the clone, kept at `work=` for inspection), or `error=` (repo-not-clean, history-rewritten, ...) |
 | task prompts, logs, checks | `~/.orchestrate/<name>/{tasks,logs,checks}/` - outside the repo |
 | project memory | `AGENTS.md` in the repo root; OpenCode reads it in every session |
 
