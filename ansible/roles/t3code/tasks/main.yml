@@ -122,6 +122,34 @@
   become_method: ansible.builtin.su
   environment: "{{ t3code_env }}"
 
+# Globale Anweisungen und der Skill orchestrate. Als t3 geschrieben, nicht als
+# root: das Home gehoert t3, ein Symlink dort soll root nichts unterschieben.
+- name: Verzeichnisse fuer Anweisungen und den Skill orchestrate
+  ansible.builtin.file:
+    path: "{{ t3code_home }}/{{ item }}"
+    state: directory
+    mode: "0755"
+  loop: [.claude, .claude/skills, .claude/skills/orchestrate, .claude/skills/orchestrate/bin]
+  become: true
+  become_user: "{{ t3code_user }}"
+  become_method: ansible.builtin.su
+
+- name: Globale Anweisungen und Skill orchestrate
+  ansible.builtin.copy:
+    src: "{{ item.src }}"
+    dest: "{{ t3code_home }}/{{ item.dest }}"
+    mode: "{{ item.mode }}"
+  loop:
+    - {src: agents/claude-global.md, dest: .claude/CLAUDE.md, mode: "0644"}
+    - {src: agents/AGENTS.md, dest: .config/opencode/AGENTS.md, mode: "0644"}
+    - {src: orchestrate/SKILL.md, dest: .claude/skills/orchestrate/SKILL.md, mode: "0644"}
+    - {src: orchestrate/bin/run.sh, dest: .claude/skills/orchestrate/bin/run.sh, mode: "0755"}
+    - {src: orchestrate/bin/sandbox.sh, dest: .claude/skills/orchestrate/bin/sandbox.sh, mode: "0755"}
+    - {src: orchestrate/bin/netbridge.py, dest: .claude/skills/orchestrate/bin/netbridge.py, mode: "0755"}
+  become: true
+  become_user: "{{ t3code_user }}"
+  become_method: ansible.builtin.su
+
 - name: T3 als Benutzer-Dienst
   ansible.builtin.command: t3 service install
   args:
