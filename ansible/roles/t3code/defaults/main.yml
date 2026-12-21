@@ -27,6 +27,8 @@ t3code_packages:
   - unzip
   # become_user auf einen normalen Benutzer braucht setfacl
   - acl
+  # Sandbox fuer die Worker des Skills orchestrate
+  - bubblewrap
 # Umgebung fuer Befehle als t3 (Benutzer-Dienste brauchen XDG_RUNTIME_DIR)
 t3code_uid: "{{ t3code_account.uid | default(1000) }}"
 t3code_env:

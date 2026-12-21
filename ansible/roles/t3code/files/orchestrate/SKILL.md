@@ -9,9 +9,21 @@ A home-server model writes all application code through OpenCode. Claude writes 
 the task prompts and the acceptance checks, starts the runs, reviews the result and sends
 short corrections. Claude never writes or patches application code in this skill.
 
-This is the server version of the owner's `/vibe` workflow. Differences: the worker runs on
-this machine as the same user, so the acceptance checks are hidden only by location, not
-by permissions; there is no SSH access to the NAS.
+This is the server version of the owner's `/vibe` workflow. The worker runs on this machine
+in a bubblewrap sandbox (`bin/sandbox.sh`): it can write only inside the repo (not
+`.git/config` or `.git/hooks`) and cannot see SSH keys, the Claude login, T3 data, other
+projects or `~/.orchestrate` (your checks).
+
+Worker code is untrusted until reviewed. Run the project's tests and your checks through
+the sandbox too, and run git with hooks and fsmonitor off:
+
+```bash
+S=~/.claude/skills/orchestrate/bin/sandbox.sh
+$S ~/projekte/NAME -- python3 -m pytest -q
+$S ~/projekte/NAME --ro ~/.orchestrate/NAME/checks -- python3 ~/.orchestrate/NAME/checks/check.py
+git -c core.fsmonitor= -c core.hooksPath=/dev/null -C ~/projekte/NAME log --oneline
+``` There is no SSH
+access to the NAS.
 
 ## Topology
 
@@ -74,9 +86,9 @@ setsid nohup ~/.claude/skills/orchestrate/bin/run.sh qwen4 ~/projekte/NAME \
 ### 4. Review after every run
 
 1. `LOG.meta`: rc, seconds, commits, dirty. `commits=0` means the run failed, whatever rc says.
-2. `git log --oneline`, `git status --porcelain`.
-3. The project's own test command.
-4. Your acceptance checks.
+2. `git log --oneline`, `git status --porcelain` (with hooks and fsmonitor off, see above).
+3. The project's own test command, inside the sandbox.
+4. Your acceptance checks, inside the sandbox with `--ro` for the checks folder.
 5. Targeted reads only where 3. or 4. point. No full-repo reads.
 6. Leftover servers the worker started: check `/proc/<pid>/cwd` is the repo, stop only those.
 
