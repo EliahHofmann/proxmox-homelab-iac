@@ -1,0 +1,9 @@
+[Unit]
+Description=t3code Projekt-Waechter (neue Projekte zu privaten GitHub-Repos)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/t3code-projekt-waechter
+TimeoutStartSec=15min
