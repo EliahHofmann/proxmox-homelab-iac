@@ -19,6 +19,9 @@ guests:
   tailscale:   {vmid: 103, ip: 192.168.178.33, mode: enforce, owner_proxy: true}
   # Tor zum NAS: nimmt Verbindungen an und weckt den NAS per Wake-on-LAN
   nasgate:     {vmid: 104, ip: 192.168.178.52, mode: enforce}
+  # Coding-Agenten, ueber das T3-Relay aus dem Internet bedienbar: kein LAN,
+  # nur die KI-API ueber nasgate und Paket-Cache/Logs auf der Monitoring-VM
+  t3code:      {vmid: 105, ip: 192.168.178.34, mode: enforce, isolated: true}
   nextcloud:   {vmid: 200, ip: 192.168.178.80, mode: enforce}
   collabora:   {vmid: 201, ip: 192.168.178.81, mode: enforce}
   vaultwarden: {vmid: 202, ip: 192.168.178.82, mode: enforce}
@@ -55,6 +58,9 @@ host_access:
   - {guest: nasgate, host: 192.168.178.51, port: "22,3389,7860,7862,8080,8081,8188,8770", comment: "NAS"}
   # Magic Packet als Broadcast ins LAN
   - {guest: nasgate, host: 192.168.178.255, port: 9, proto: udp, comment: "Wake-on-LAN"}
+  # Abgeschottete Gaeste brauchen die Gast-Dienste ausdruecklich
+  - {guest: t3code, host: 192.168.178.52, port: 8080, comment: "KI-API (llama-swap ueber nasgate)"}
+  - {guest: t3code, host: 192.168.178.60, port: "3101,3142", comment: "Loki-Waechter, Paket-Cache"}
 
 # Absender: owner, lan, nodes, guests oder Gast-Namen
 in:
@@ -71,6 +77,8 @@ in:
     - {port: "2222,3389,7860,7862,8080,8188,8770", from: [owner]}
     # KI-API von aussen
     - {port: 8081, from: [traefik]}
+    # Coding-Agenten im Container t3code
+    - {port: 8080, from: [t3code]}
   monitoring:
     # Logs nur ueber den Loki-Waechter (HTTPS + Passwort); Loki selbst ist
     # nur auf der VM erreichbar (Grafana, Pruefungen, Fehlersuche per SSH)
