@@ -41,6 +41,8 @@ if ! "${G[@]}" merge-base --is-ancestor "$before" refs/orchestrate/last 2>/dev/n
 fi
 "${G[@]}" merge --quiet --ff-only refs/orchestrate/last 2>>"$LOG"
 commits=$("${G[@]}" rev-list --count "$before..HEAD")
-dirty=$("$BIN/sandbox.sh" "$WORK/repo" -- git status --porcelain 2>/dev/null | wc -l)
+# Python and test caches do not count as unfinished work
+dirty=$("$BIN/sandbox.sh" "$WORK/repo" -- git status --porcelain 2>/dev/null \
+  | grep -vE '(__pycache__|\.pytest_cache|\.mypy_cache)/?$' | wc -l)
 if [ "$dirty" = 0 ]; then rm -rf "$WORK"; work=; else work=" work=$WORK"; fi
 meta "rc=$rc seconds=$secs commits=$commits dirty=$dirty$work"
