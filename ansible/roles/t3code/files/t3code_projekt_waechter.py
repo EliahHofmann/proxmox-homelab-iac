@@ -142,16 +142,33 @@ class GitHub:
 
 SSH_BLOCK = "# waechter:{name}\nHost github-{name}\n  HostName github.com\n  User git\n  IdentityFile ~/.ssh/id_gh_{name}\n  IdentitiesOnly yes\n# /waechter:{name}\n"
 
+# Laeuft als t3, nie als root: ~/.ssh gehoert t3, ein Agent koennte dort einen
+# Symlink auf eine Systemdatei legen. Als t3 kann er sich damit nur selbst schaden.
+SSH_CONFIG_EDIT = r"""
+import os, re, sys
+name, present = sys.argv[1], sys.argv[2] == "1"
+cfg = os.path.expanduser("~/.ssh/config")
+text = open(cfg).read() if os.path.exists(cfg) else ""
+text = re.sub(r"# waechter:" + re.escape(name) + r"\n.*?# /waechter:" + re.escape(name) + r"\n", "", text, flags=re.S)
+if present:
+    text += sys.argv[3]
+fd = os.open(cfg, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+with os.fdopen(fd, "w") as f:
+    f.write(text)
+os.chmod(cfg, 0o600)
+"""
+
 
 def ssh_config_set(name, present):
-    cfg = SSH_DIR / "config"
-    text = cfg.read_text() if cfg.exists() else ""
-    text = re.sub(rf"# waechter:{re.escape(name)}\n.*?# /waechter:{re.escape(name)}\n", "", text, flags=re.S)
-    if present:
-        text += SSH_BLOCK.format(name=name)
-    cfg.write_text(text)
-    os.chmod(cfg, 0o600)
-    subprocess.run(["chown", f"{USER}:{USER}", str(cfg)], check=True)
+    as_t3(["python3", "-c", SSH_CONFIG_EDIT, name, "1" if present else "0", SSH_BLOCK.format(name=name)])
+
+
+def read_pub(name):
+    return as_t3(["cat", f"{SSH_DIR}/id_gh_{name}.pub"]).stdout.strip()
+
+
+def remove_key_files(name):
+    as_t3(["rm", "-f", f"{SSH_DIR}/id_gh_{name}", f"{SSH_DIR}/id_gh_{name}.pub"])
 
 
 def create_repo(gh, owner, root, state):
@@ -170,10 +187,13 @@ def create_repo(gh, owner, root, state):
     if status != 201 or not data or not data.get("private"):
         log(f"{root}: Repo anlegen fehlgeschlagen (HTTP {status})")
         return
-    key = SSH_DIR / f"id_gh_{name}"
-    if not key.exists():
-        as_t3(["ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-C", f"t3code deploy {name}", "-f", str(key)])
-    pub = Path(str(key) + ".pub").read_text().strip()
+    key = f"{SSH_DIR}/id_gh_{name}"
+    if as_t3(["test", "-e", key], check=False).returncode != 0:
+        as_t3(["ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-C", f"t3code deploy {name}", "-f", key])
+    pub = read_pub(name)
+    if not pub.startswith("ssh-ed25519 "):
+        log(f"{root}: oeffentlicher Schluessel unbrauchbar, nichts eingetragen")
+        return
     status, kdata = gh.call("POST", f"/repos/{owner}/{name}/keys", {
         "title": "t3code (Projekt-Waechter)", "key": pub, "read_only": False,
     })
@@ -211,10 +231,7 @@ def archive_repo(gh, root, info, state):
         return
     gh.call("DELETE", f"/repos/{repo}/keys/{info['key_id']}")
     ssh_config_set(info["name"], False)
-    for suffix in ("", ".pub"):
-        p = SSH_DIR / f"id_gh_{info['name']}{suffix}"
-        if p.exists():
-            p.unlink()
+    remove_key_files(info["name"])
     state["repos"].pop(root, None)
     state.get("missing_since", {}).pop(root, None)
     log(f"{root}: {repo} archiviert (umkehrbar in den GitHub-Einstellungen)")
