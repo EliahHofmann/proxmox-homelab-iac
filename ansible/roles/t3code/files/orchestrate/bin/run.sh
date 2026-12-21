@@ -8,7 +8,8 @@ mkdir -p "$(dirname "$LOG")"
 rm -f "$LOG.meta"
 cd "$REPO" || { echo "rc=2 seconds=0 error=no-repo" > "$LOG.meta"; exit 2; }
 REPO="$(pwd -P)"
-G="git -c core.fsmonitor= -c core.hooksPath=/dev/null"
+export GIT_CONFIG_NOSYSTEM=1
+G="git --no-optional-locks -c core.fsmonitor= -c core.hooksPath=/dev/null -c core.attributesFile=/dev/null"
 before=$($G rev-parse --verify --quiet HEAD || echo none)
 start=$(date +%s)
 TASK="$(cat "$PROMPT")"
@@ -18,6 +19,10 @@ timeout "${TIMEOUT_MIN}m" "$(dirname "$0")/sandbox.sh" "$REPO" -- \
   --model "nas/$MODEL" --title "orchestrate $(basename "$REPO") $(basename "$PROMPT")" \
   "$TASK" > "$LOG" 2>&1
 rc=$?
+# .git must still be the same real directory, otherwise do not touch it
+if [ ! -d .git ] || [ -L .git ]; then
+  echo "rc=$rc seconds=$(( $(date +%s) - start )) error=git-dir-replaced model=$MODEL" > "$LOG.meta"; exit 3
+fi
 after=$($G rev-parse --verify --quiet HEAD || echo none)
 if [ "$before" = "none" ]; then
   commits=$($G rev-list --count HEAD 2>/dev/null || echo 0)

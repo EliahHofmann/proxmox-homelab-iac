@@ -10,9 +10,11 @@ the task prompts and the acceptance checks, starts the runs, reviews the result 
 short corrections. Claude never writes or patches application code in this skill.
 
 This is the server version of the owner's `/vibe` workflow. The worker runs on this machine
-in a bubblewrap sandbox (`bin/sandbox.sh`): it can write only inside the repo (not
-`.git/config` or `.git/hooks`) and cannot see SSH keys, the Claude login, T3 data, other
-projects or `~/.orchestrate` (your checks).
+in a bubblewrap sandbox (`bin/sandbox.sh`): its home is empty except the OpenCode program
+and config, it can write only inside the repo (not `.git/config`, `.git/hooks`,
+`.git/info`), and it cannot see SSH keys, the Claude login, T3 data, other projects,
+other OpenCode sessions or `~/.orchestrate` (your checks). The repo needs a real `.git`
+directory.
 
 Worker code is untrusted until reviewed. Run the project's tests and your checks through
 the sandbox too, and run git with hooks and fsmonitor off:
@@ -21,7 +23,7 @@ the sandbox too, and run git with hooks and fsmonitor off:
 S=~/.claude/skills/orchestrate/bin/sandbox.sh
 $S ~/projekte/NAME -- python3 -m pytest -q
 $S ~/projekte/NAME --ro ~/.orchestrate/NAME/checks -- python3 ~/.orchestrate/NAME/checks/check.py
-git -c core.fsmonitor= -c core.hooksPath=/dev/null -C ~/projekte/NAME log --oneline
+git --no-optional-locks -c core.fsmonitor= -c core.hooksPath=/dev/null -c core.attributesFile=/dev/null -C ~/projekte/NAME log --oneline
 ``` There is no SSH
 access to the NAS.
 
