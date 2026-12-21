@@ -140,7 +140,7 @@
     dest: "{{ t3code_home }}/{{ item.dest }}"
     mode: "{{ item.mode }}"
   loop:
-    - {src: agents/CLAUDE.md, dest: .claude/CLAUDE.md, mode: "0644"}
+    - {src: agents/claude-global.md, dest: .claude/CLAUDE.md, mode: "0644"}
     - {src: agents/AGENTS.md, dest: .config/opencode/AGENTS.md, mode: "0644"}
     - {src: orchestrate/SKILL.md, dest: .claude/skills/orchestrate/SKILL.md, mode: "0644"}
     - {src: orchestrate/bin/run.sh, dest: .claude/skills/orchestrate/bin/run.sh, mode: "0755"}
