@@ -94,6 +94,7 @@
     owner: "{{ t3code_user }}"
     group: "{{ t3code_user }}"
     mode: "0644"
+  notify: T3 neu starten
 
 - name: Schluessel fuer die KI-API vorhanden?
   ansible.builtin.stat:
@@ -131,6 +132,31 @@
   # Kein sudo im Container: root wechselt per su zu t3
   become_method: ansible.builtin.su
   environment: "{{ t3code_env }}"
+
+# Ein frisches T3 schaltet OpenCode aus; die uebrigen Einstellungen gehoeren T3
+- name: OpenCode in T3 eingeschaltet
+  ansible.builtin.command:
+    argv:
+      - python3
+      - -c
+      - |
+        import json, os, sys
+        p = sys.argv[1]
+        d = json.load(open(p)) if os.path.exists(p) else {}
+        inst = d.setdefault("providerInstances", {})
+        if inst.get("opencode", {}).get("enabled") is True:
+            print("ok"); sys.exit(0)
+        inst["opencode"] = {"driver": "opencode", "enabled": True}
+        json.dump(d, open(p, "w"), indent=2)
+        print("changed")
+      - "{{ t3code_home }}/.t3/userdata/settings.json"
+  become: true
+  become_user: "{{ t3code_user }}"
+  # Kein sudo im Container: root wechselt per su zu t3
+  become_method: ansible.builtin.su
+  register: t3code_opencode_on
+  changed_when: t3code_opencode_on.stdout == "changed"
+  notify: T3 neu starten
 
 - name: Naechtliches Update (Skript, Dienst, Timer)
   ansible.builtin.template:
