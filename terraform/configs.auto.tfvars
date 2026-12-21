@@ -82,6 +82,22 @@ lxc_configs = {
     nameserver = "1.1.1.1"
     tags       = "nasgate"
   },
+  # T3 Code: Coding-Agenten (OpenCode mit den Heimserver-Modellen, Claude Code),
+  # erreichbar ueber T3 Connect. Kommt nicht ins LAN (firewall/policy.yml).
+  "t3code" = {
+    vmid       = 105
+    target_node = "dell-optiplex-melchior"
+    hostname   = "t3code"
+    ip         = "192.168.178.34/24"
+    cpu        = 4
+    memory     = 4096
+    gw         = "192.168.178.1"
+    size       = "30G"
+    storage    = "local-lvm"
+    nameserver = "1.1.1.1"
+    tags       = "t3code"
+    template   = "local:vztmpl/debian-13-standard_13.6-1_amd64.tar.zst"
+  },
   "collabora" = {
     vmid       = 201
     target_node = "hp-server-balthasar" 
