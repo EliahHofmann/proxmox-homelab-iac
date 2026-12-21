@@ -94,6 +94,7 @@
     owner: "{{ t3code_user }}"
     group: "{{ t3code_user }}"
     mode: "0644"
+  notify: T3 neu starten
 
 - name: Schluessel fuer die KI-API vorhanden?
   ansible.builtin.stat:
@@ -132,6 +133,35 @@
   become_method: ansible.builtin.su
   environment: "{{ t3code_env }}"
 
+# Ein frisches T3 schaltet OpenCode aus, und neue Projekte sollen unter
+# ~/projekte landen (dort schaut der Projekt-Waechter). Den Rest der
+# Einstellungen verwaltet T3 selbst.
+- name: OpenCode an, neue Projekte unter ~/projekte
+  ansible.builtin.command:
+    argv:
+      - python3
+      - -c
+      - |
+        import json, os, sys
+        p, base = sys.argv[1], sys.argv[2]
+        d = json.load(open(p)) if os.path.exists(p) else {}
+        before = json.dumps(d, sort_keys=True)
+        d.setdefault("providerInstances", {})["opencode"] = {"driver": "opencode", "enabled": True}
+        d["addProjectBaseDirectory"] = base
+        if json.dumps(d, sort_keys=True) == before:
+            print("ok"); sys.exit(0)
+        json.dump(d, open(p, "w"), indent=2)
+        print("changed")
+      - "{{ t3code_home }}/.t3/userdata/settings.json"
+      - "{{ t3code_projekte }}"
+  become: true
+  become_user: "{{ t3code_user }}"
+  # Kein sudo im Container: root wechselt per su zu t3
+  become_method: ansible.builtin.su
+  register: t3code_opencode_on
+  changed_when: t3code_opencode_on.stdout == "changed"
+  notify: T3 neu starten
+
 - name: Naechtliches Update (Skript, Dienst, Timer)
   ansible.builtin.template:
     src: "{{ item.src }}"
@@ -145,6 +175,59 @@
 - name: Update-Timer aktiv
   ansible.builtin.systemd_service:
     name: t3code-update.timer
+    enabled: true
+    state: started
+    daemon_reload: true
+  ignore_errors: "{{ ansible_check_mode }}"
+
+- name: Projektordner
+  ansible.builtin.file:
+    path: "{{ t3code_projekte }}"
+    state: directory
+    owner: "{{ t3code_user }}"
+    group: "{{ t3code_user }}"
+    mode: "0700"
+
+# Projekt-Waechter: neue Projekte -> privates GitHub-Repo, entfernte -> archiviert.
+# Der Token ist nur fuer root lesbar, die Agenten laufen als t3.
+- name: Verzeichnis fuer den GitHub-Token
+  ansible.builtin.file:
+    path: /etc/t3code-waechter
+    state: directory
+    owner: root
+    group: root
+    mode: "0700"
+
+- name: GitHub-Token fuer den Projekt-Waechter
+  ansible.builtin.copy:
+    content: "{{ t3code_github_admin_token }}\n"
+    dest: /etc/t3code-waechter/github-token
+    owner: root
+    group: root
+    mode: "0600"
+  no_log: true
+  when: t3code_github_admin_token | length > 0
+
+- name: Hinweis, wenn der Token in Vault fehlt
+  ansible.builtin.debug:
+    msg: "Vault secret/t3code github_admin_token fehlt - der Projekt-Waechter macht nichts."
+  when: t3code_github_admin_token | length == 0
+
+- name: Projekt-Waechter (Skript, Dienst, Timer)
+  ansible.builtin.copy:
+    src: "{{ item.src }}"
+    dest: "{{ item.dest }}"
+    owner: root
+    group: root
+    mode: "{{ item.mode }}"
+  loop:
+    - {src: t3code_projekt_waechter.py, dest: /usr/local/sbin/t3code-projekt-waechter, mode: "0755"}
+    - {src: t3code-projekt-waechter.service, dest: /etc/systemd/system/t3code-projekt-waechter.service, mode: "0644"}
+    - {src: t3code-projekt-waechter.timer, dest: /etc/systemd/system/t3code-projekt-waechter.timer, mode: "0644"}
+
+- name: Projekt-Waechter-Timer aktiv
+  ansible.builtin.systemd_service:
+    name: t3code-projekt-waechter.timer
     enabled: true
     state: started
     daemon_reload: true

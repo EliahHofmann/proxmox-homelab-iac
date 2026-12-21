@@ -1,0 +1,11 @@
+---
+# Stoppt laufende Agenten-Zuege; kommt nur bei geaenderter Konfiguration vor
+- name: T3 neu starten
+  ansible.builtin.command: t3 service restart
+  args:
+    chdir: "{{ t3code_home }}"
+  become: true
+  become_user: "{{ t3code_user }}"
+  become_method: ansible.builtin.su
+  environment: "{{ t3code_env }}"
+  changed_when: true

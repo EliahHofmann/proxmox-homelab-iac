@@ -1,0 +1,18 @@
+[Unit]
+Description=Pfadfilter vor Ollama (nur Chat und Modellliste)
+After=network-online.target ollama.service
+Wants=network-online.target
+
+[Service]
+ExecStart=/usr/bin/python3 {{ ollama_filter_install_path }}/ollama_filter.py
+Environment=OF_PORT={{ ollama_filter_port }}
+DynamicUser=yes
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

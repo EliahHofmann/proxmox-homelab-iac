@@ -1,0 +1,30 @@
+---
+# Ollama hat keinen Login. Gaeste wie t3code bekommen nur diesen Filter,
+# nicht Ollama selbst (Firewall: firewall/policy.yml).
+- name: Verzeichnis fuer den Ollama-Filter
+  ansible.builtin.file:
+    path: "{{ ollama_filter_install_path }}"
+    state: directory
+    mode: "0755"
+
+- name: Ollama-Filter bereitstellen
+  ansible.builtin.copy:
+    src: ollama_filter.py
+    dest: "{{ ollama_filter_install_path }}/ollama_filter.py"
+    mode: "0755"
+  notify: Ollama-Filter neu starten
+
+- name: Systemd-Dienst fuer den Ollama-Filter
+  ansible.builtin.template:
+    src: ollama-filter.service.j2
+    dest: /etc/systemd/system/ollama-filter.service
+    mode: "0644"
+  notify: Ollama-Filter neu starten
+
+- name: Ollama-Filter aktivieren und starten
+  ansible.builtin.systemd_service:
+    name: ollama-filter
+    enabled: true
+    state: started
+    daemon_reload: true
+  ignore_errors: "{{ ansible_check_mode }}"

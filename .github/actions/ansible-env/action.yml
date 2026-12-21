@@ -67,7 +67,7 @@ runs:
         chmod 600 /tmp/ansible_vault_key
 
         #Service Environment Variables laden
-        SERVICES=("adguard" "cloudflared" "collabora" "immich" "jellyfin" "monitoring" "nextcloud" "paperless" "traefik" "vaultwarden" "finance" "alerts" "tailscale")
+        SERVICES=("adguard" "cloudflared" "collabora" "immich" "jellyfin" "monitoring" "nextcloud" "paperless" "traefik" "vaultwarden" "finance" "alerts" "tailscale" "t3code")
         # Jeder Wert wird maskiert und mit zufaelligem Begrenzer geschrieben,
         # damit ein Wert mit Zeilenumbruch keine weiteren Variablen setzt.
         for SERVICE in "${SERVICES[@]}"; do
@@ -78,7 +78,10 @@ runs:
               # Sehr kurze Werte (z.B. "1") nicht maskieren, sonst wird das Log unlesbar
               while IFS= read -r line; do [ ${#line} -ge 4 ] && echo "::add-mask::$line"; done <<< "$VALUE"
               EOF_MARK="EOF_$(openssl rand -hex 12)"
-              { echo "${KEY^^}<<$EOF_MARK"; echo "$VALUE"; echo "$EOF_MARK"; } >> "$GITHUB_ENV"
+              NAME="${KEY^^}"
+              # GITHUB_* und RUNNER_* gehoeren dem Runner und lassen sich nicht setzen
+              case "$NAME" in GITHUB_*|RUNNER_*) NAME="HOMELAB_$NAME" ;; esac
+              { echo "${NAME}<<$EOF_MARK"; echo "$VALUE"; echo "$EOF_MARK"; } >> "$GITHUB_ENV"
             done < <(echo "$SECRET_JSON" | jq -r '.data.data | keys[]')
           fi
         done

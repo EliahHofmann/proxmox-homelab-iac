@@ -1,0 +1,10 @@
+---
+- name: Ollama-Filter laesst die Modellliste durch
+  ansible.builtin.uri:
+    url: "http://127.0.0.1:{{ ollama_filter_port }}/v1/models"
+    status_code: 200
+
+- name: Ollama-Filter sperrt die Verwaltungs-API
+  ansible.builtin.uri:
+    url: "http://127.0.0.1:{{ ollama_filter_port }}/api/tags"
+    status_code: 404

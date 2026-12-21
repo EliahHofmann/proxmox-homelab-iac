@@ -20,3 +20,9 @@
   register: t3code_verify_timer
   changed_when: false
   failed_when: t3code_verify_timer.stdout != "active"
+
+- name: Projekt-Waechter-Timer aktiv
+  ansible.builtin.command: systemctl is-active t3code-projekt-waechter.timer  # noqa: command-instead-of-module
+  register: t3code_verify_waechter
+  changed_when: false
+  failed_when: t3code_verify_waechter.stdout != "active"

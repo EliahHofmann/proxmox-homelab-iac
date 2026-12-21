@@ -85,6 +85,12 @@
     - nasgate
 
 # Nach ssh_access: die Rolle uebernimmt dessen Besitzer-Schluessel fuer t3
+- name: Setup Ollama-Filter (nur Chat und Modellliste fuer andere Gaeste)
+  hosts: tag_qwen3
+  become: true
+  roles:
+    - ollama_filter
+
 - name: Setup T3 Code (Coding-Agenten)
   hosts: tag_t3code
   become: true
