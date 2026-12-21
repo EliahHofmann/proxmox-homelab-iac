@@ -1,0 +1,25 @@
+{
+  "browser": {
+    "browserName": "chromium",
+    "userDataDir": "/home/t3/.local/share/t3-browser/playwright-profile",
+    "launchOptions": {
+      "headless": true,
+      "executablePath": "/usr/bin/chromium",
+      "chromiumSandbox": false,
+      "args": [
+        "--disable-extensions-except=/opt/ubol",
+        "--load-extension=/opt/ubol",
+        "--autoplay-policy=user-gesture-required"
+      ]
+    }
+  },
+  "capabilities": [
+    "core",
+    "core-navigation",
+    "core-tabs",
+    "core-input",
+    "pdf"
+  ],
+  "outputDir": "/home/t3/.local/share/t3-browser/output",
+  "imageResponses": "allow"
+}

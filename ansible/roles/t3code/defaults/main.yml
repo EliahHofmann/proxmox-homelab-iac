@@ -6,6 +6,8 @@ t3code_home: /home/t3
 t3code_skills_repo: https://github.com/mattpocock/skills.git
 # Naechtliches Update von T3, OpenCode und Skills (Claude Code aktualisiert sich selbst)
 t3code_update_time: "04:15"
+# Wie im Telegram-Bot; die Nanobrowser-Anbindung nutzt dessen playwright-core
+t3code_playwright_mcp_version: "0.0.85"
 # Hier legt T3 neue Projekte an; der Projekt-Waechter schaut nur hier
 t3code_projekte: "{{ t3code_home }}/projekte"
 # Vault secret/t3code github_admin_token (Fine-grained, Administration: write).
@@ -29,6 +31,8 @@ t3code_packages:
   - acl
   # Sandbox fuer die Worker des Skills orchestrate
   - bubblewrap
+  # Browser fuer Playwright und Nanobrowser (OpenCode)
+  - chromium
 # Umgebung fuer Befehle als t3 (Benutzer-Dienste brauchen XDG_RUNTIME_DIR)
 t3code_uid: "{{ t3code_account.uid | default(1000) }}"
 t3code_env:
