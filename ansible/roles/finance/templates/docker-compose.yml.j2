@@ -13,7 +13,7 @@ services:
     networks: [finance-net]
 
   firefly-iii:
-    image: fireflyiii/core:version-6.7.17   # PHP 8.5.12, PHP2Shell gefixt
+    image: fireflyiii/core:version-6.7.23   # PHP 8.5.12, PHP2Shell gefixt
     container_name: firefly-iii
     restart: unless-stopped
     depends_on: [firefly-db]
