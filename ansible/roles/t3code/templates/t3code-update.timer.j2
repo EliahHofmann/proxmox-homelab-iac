@@ -1,0 +1,11 @@
+# Verwaltet von Ansible (t3code)
+[Unit]
+Description=T3, OpenCode und Skills naechtlich aktualisieren
+
+[Timer]
+OnCalendar=*-*-* {{ t3code_update_time }}
+RandomizedDelaySec=10m
+Persistent=true
+
+[Install]
+WantedBy=timers.target

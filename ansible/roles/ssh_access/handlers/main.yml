@@ -1,5 +1,9 @@
 ---
+# Neustart statt Reload: Debian 13 startet sshd frisch installiert ueber
+# ssh.socket. Ein SIGHUP laesst sshd dann selbst binden, Port 22 haelt aber
+# systemd -> "Cannot bind any address", sshd ist weg. Bestehende Sitzungen
+# ueberleben den Neustart, ExecStartPre prueft die Konfiguration vorher.
 - name: Sshd neu laden
   ansible.builtin.service:
     name: ssh
-    state: reloaded
+    state: restarted

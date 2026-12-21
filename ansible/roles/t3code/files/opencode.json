@@ -1,0 +1,185 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "model": "nas/qwen4",
+  "autoupdate": true,
+  "providers": {
+    "nas": {
+      "name": "Home Server (llama-swap)",
+      "package": "@opencode/ai/providers/openai-compatible",
+      "settings": {
+        "baseURL": "http://192.168.178.52:8081/v1",
+        "apiKey": "{file:~/.config/opencode/nas-llm.key}",
+        "headerTimeout": 600000
+      },
+      "compatibility": {
+        "reasoningField": "reasoning_content"
+      },
+      "models": {
+        "strata": {
+          "name": "Strata 0.2.17 (Qwen3.8-Flash-Next IQ3_S, MoE)",
+          "capabilities": {
+            "tools": true,
+            "temperature": true,
+            "input": [
+              "text",
+              "image"
+            ],
+            "output": [
+              "text"
+            ],
+            "reasoning": {
+              "supported": true,
+              "effort": [
+                "low",
+                "medium",
+                "high"
+              ]
+            }
+          },
+          "limit": {
+            "context": 245760,
+            "input": 212992,
+            "output": 32768
+          }
+        },
+        "inkling": {
+          "name": "Inkling 2 Mini uncensored (Strata, 256K)",
+          "capabilities": {
+            "tools": true,
+            "temperature": true,
+            "input": [
+              "text"
+            ],
+            "reasoning": {
+              "supported": true
+            }
+          },
+          "limit": {
+            "context": 262144,
+            "input": 229376,
+            "output": 32768
+          }
+        },
+        "qwen4": {
+          "name": "Swift-Qwen4-35B-A3B (Strata + MTP, 240K)",
+          "capabilities": {
+            "tools": true,
+            "temperature": true,
+            "input": [
+              "text",
+              "image"
+            ],
+            "output": [
+              "text"
+            ],
+            "reasoning": {
+              "supported": true
+            }
+          },
+          "limit": {
+            "context": 245760,
+            "input": 212992,
+            "output": 32768
+          }
+        },
+        "heretic": {
+          "name": "Swift-Qwen4-35B-A3B Heretic uncensored (Strata + MTP, 240K)",
+          "capabilities": {
+            "tools": true,
+            "temperature": true,
+            "input": [
+              "text",
+              "image"
+            ],
+            "output": [
+              "text"
+            ],
+            "reasoning": {
+              "supported": true
+            }
+          },
+          "limit": {
+            "context": 245760,
+            "input": 212992,
+            "output": 32768
+          }
+        },
+        "nemochonk": {
+          "name": "Mistral NemoChonk-95b-uncensored (Strata SM75, 240K)",
+          "capabilities": {
+            "tools": true,
+            "temperature": true,
+            "input": [
+              "text"
+            ]
+          },
+          "limit": {
+            "context": 245760,
+            "input": 212992,
+            "output": 32768
+          }
+        },
+        "minicpm5-15b": {
+          "name": "MiniCPM5-15B-A2.5B (MoE, 512K shared)",
+          "capabilities": {
+            "tools": true,
+            "temperature": true,
+            "input": [
+              "text"
+            ]
+          },
+          "limit": {
+            "context": 524288,
+            "input": 491520,
+            "output": 32768
+          }
+        },
+        "minicpm5-2b": {
+          "name": "MiniCPM5-2B (dense, 6 slots of 128K)",
+          "capabilities": {
+            "tools": true,
+            "temperature": true,
+            "input": [
+              "text"
+            ]
+          },
+          "limit": {
+            "context": 131072,
+            "input": 98304,
+            "output": 32768
+          }
+        },
+        "glimmer": {
+          "name": "Muse Glimmer 1.5 30B (code, DFlash-2 drafter, 256K)",
+          "capabilities": {
+            "tools": true,
+            "temperature": true,
+            "input": [
+              "text"
+            ]
+          },
+          "limit": {
+            "context": 262144,
+            "input": 229376,
+            "output": 32768
+          }
+        },
+        "glimmer-text": {
+          "name": "Muse Glimmer 1.5 30B (German text, tensor split, 256K)",
+          "capabilities": {
+            "tools": true,
+            "temperature": true,
+            "input": [
+              "text"
+            ]
+          },
+          "limit": {
+            "context": 262144,
+            "input": 229376,
+            "output": 32768
+          }
+        }
+      }
+    }
+  }
+}

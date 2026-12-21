@@ -1,0 +1,30 @@
+---
+# Benutzer, unter dem T3, OpenCode und Claude Code laufen (nie root, sagt T3)
+t3code_user: t3
+t3code_home: /home/t3
+# Skills fuer OpenCode und Claude Code (MIT, nur Markdown-Anweisungen)
+t3code_skills_repo: https://github.com/mattpocock/skills.git
+# Naechtliches Update von T3, OpenCode und Skills (Claude Code aktualisiert sich selbst)
+t3code_update_time: "04:15"
+t3code_packages:
+  - git
+  - curl
+  - ca-certificates
+  - nodejs
+  - npm
+  - ripgrep
+  - build-essential
+  - python3
+  - python3-venv
+  - jq
+  - tmux
+  - unzip
+  # become_user auf einen normalen Benutzer braucht setfacl
+  - acl
+# Umgebung fuer Befehle als t3 (Benutzer-Dienste brauchen XDG_RUNTIME_DIR)
+t3code_uid: "{{ t3code_account.uid | default(1000) }}"
+t3code_env:
+  HOME: "{{ t3code_home }}"
+  PATH: "{{ t3code_home }}/.local/bin:/usr/local/bin:/usr/bin:/bin"
+  XDG_RUNTIME_DIR: "/run/user/{{ t3code_uid }}"
+  DBUS_SESSION_BUS_ADDRESS: "unix:path=/run/user/{{ t3code_uid }}/bus"
