@@ -1,0 +1,46 @@
+{
+  "browser": {
+    "browserName": "chromium",
+    "userDataDir": "/home/t3/.local/share/t3-browser/playwright-profile",
+    "launchOptions": {
+      "headless": true,
+      "executablePath": "/usr/bin/chromium",
+      "chromiumSandbox": true,
+      "args": [
+        "--disable-extensions-except=/opt/ubol",
+        "--load-extension=/opt/ubol",
+        "--autoplay-policy=user-gesture-required",
+        "--proxy-server=http://127.0.0.1:3128",
+        "--proxy-bypass-list=<-loopback>",
+        "--force-webrtc-ip-handling-policy=disable_non_proxied_udp"
+      ]
+    }
+  },
+  "capabilities": [
+    "core",
+    "core-navigation",
+    "core-tabs",
+    "core-input",
+    "pdf"
+  ],
+  "outputDir": "/home/t3/.local/share/t3-browser/output",
+  "imageResponses": "allow",
+  "network": {
+    "blockedOrigins": [
+      "http://localhost:*",
+      "https://localhost:*",
+      "http://127.0.0.1:*",
+      "https://127.0.0.1:*",
+      "http://[::1]:*",
+      "https://[::1]:*",
+      "http://0.0.0.0:*",
+      "https://0.0.0.0:*",
+      "http://192.168.178.34:*",
+      "https://192.168.178.34:*",
+      "http://192.168.178.52:*",
+      "https://192.168.178.52:*",
+      "http://192.168.178.85:*",
+      "https://192.168.178.85:*"
+    ]
+  }
+}

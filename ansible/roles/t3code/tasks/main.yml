@@ -34,7 +34,7 @@
     owner: "{{ t3code_user }}"
     group: "{{ t3code_user }}"
     mode: "0700"
-  loop: [.ssh, .local, .local/bin, .config, .config/opencode]
+  loop: [.ssh, .local, .local/bin, .local/share, .local/share/t3-browser, .config, .config/opencode]
 
 # Besitzer-Geraete (z. B. der Agent auf dem PC) duerfen sich als t3 anmelden;
 # der Pipeline-Schluessel nicht. Kommt aus der Rolle ssh_access (gleicher Lauf).
@@ -86,6 +86,8 @@
     - {bin: t3, cmd: "sh {{ t3code_home }}/.local/t3-install.sh"}
     - {bin: opencode, cmd: "npm install -g @opencode/cli"}
     - {bin: claude, cmd: "bash {{ t3code_home }}/.local/claude-install.sh"}
+    # Browser fuer OpenCode (gleiche Version wie im Telegram-Bot)
+    - {bin: playwright-mcp, cmd: "npm install -g @playwright/mcp@{{ t3code_playwright_mcp_version }}"}
 
 - name: OpenCode-Konfiguration (nur Heimserver-Modelle)
   ansible.builtin.copy:
@@ -95,6 +97,42 @@
     group: "{{ t3code_user }}"
     mode: "0644"
   notify: T3 neu starten
+
+- name: Browser-Konfiguration fuer Playwright
+  ansible.builtin.copy:
+    src: browser.json
+    dest: "{{ t3code_home }}/.config/opencode/browser.json"
+    owner: "{{ t3code_user }}"
+    group: "{{ t3code_user }}"
+    mode: "0644"
+
+# Nanobrowser-Erweiterung, uBlock Origin Lite und das MCP-Skript stammen aus dem
+# privaten Bot-Projekt und liegen nicht in diesem oeffentlichen Repo. Einmalig von
+# Hand nach /opt/nanobrowser, /opt/ubol und /opt/nanobrowser-mcp (root-eigen) kopieren.
+- name: Nanobrowser vorhanden?
+  ansible.builtin.stat:
+    path: /opt/nanobrowser-mcp/nanobrowser_mcp.mjs
+  register: t3code_nanobrowser
+
+- name: Nanobrowser mit Chromium-Sandbox und nur ueber den Proxy
+  ansible.builtin.replace:
+    path: /opt/nanobrowser-mcp/nanobrowser_mcp.mjs
+    regexp: "{{ item.re }}"
+    replace: "{{ item.to }}"
+  loop:
+    - {re: 'chromiumSandbox: false', to: 'chromiumSandbox: true'}
+    - re: 'args: launchArgs\(settings\.extensionDir, settings\.blockerDir\),'
+      to: >-
+        args: [...launchArgs(settings.extensionDir, settings.blockerDir),
+        "--proxy-server=http://127.0.0.1:{{ t3code_egress_proxy_port }}",
+        "--proxy-bypass-list=<-loopback>",
+        "--force-webrtc-ip-handling-policy=disable_non_proxied_udp"],
+  when: t3code_nanobrowser.stat.exists
+
+- name: Hinweis, wenn Nanobrowser fehlt
+  ansible.builtin.debug:
+    msg: "Nanobrowser fehlt unter /opt - OpenCode hat dann nur Playwright und die Websuche."
+  when: not t3code_nanobrowser.stat.exists
 
 - name: Schluessel fuer die KI-API vorhanden?
   ansible.builtin.stat:
@@ -256,6 +294,38 @@
 - name: Projekt-Waechter-Timer aktiv
   ansible.builtin.systemd_service:
     name: t3code-projekt-waechter.timer
+    enabled: true
+    state: started
+    daemon_reload: true
+  ignore_errors: "{{ ansible_check_mode }}"
+
+- name: Verzeichnis fuer den Browser-Proxy
+  ansible.builtin.file:
+    path: /usr/local/lib/t3code
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Proxy fuer die Agenten-Browser bereitstellen
+  ansible.builtin.copy:
+    src: egress_proxy.py
+    dest: /usr/local/lib/t3code/egress_proxy.py
+    owner: root
+    group: root
+    mode: "0755"
+  notify: Browser-Proxy neu starten
+
+- name: Dienst fuer den Browser-Proxy
+  ansible.builtin.template:
+    src: t3code-egress-proxy.service.j2
+    dest: /etc/systemd/system/t3code-egress-proxy.service
+    mode: "0644"
+  notify: Browser-Proxy neu starten
+
+- name: Browser-Proxy aktiv
+  ansible.builtin.systemd_service:
+    name: t3code-egress-proxy
     enabled: true
     state: started
     daemon_reload: true

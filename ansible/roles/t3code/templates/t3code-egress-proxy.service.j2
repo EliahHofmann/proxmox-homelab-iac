@@ -1,0 +1,19 @@
+[Unit]
+Description=Proxy fuer die Agenten-Browser (nur oeffentliches Internet)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+ExecStart=/usr/bin/python3 /usr/local/lib/t3code/egress_proxy.py
+Environment=EP_PORT={{ t3code_egress_proxy_port }}
+Environment=EP_ALLOW={{ t3code_egress_proxy_allow | join(',') }}
+DynamicUser=yes
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

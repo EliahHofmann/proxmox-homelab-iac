@@ -6,6 +6,9 @@
     "lan"
   ],
   "autoupdate": true,
+  "websearch": {
+    "provider": "random"
+  },
   "providers": {
     "nas": {
       "name": "Home Server (llama-swap)",
@@ -218,5 +221,138 @@
     "title": {
       "model": "lan/qwen3.6-14b-a3b"
     }
-  }
+  },
+  "mcp": {
+    "servers": {
+      "playwright": {
+        "type": "local",
+        "command": [
+          "/home/t3/.local/bin/playwright-mcp",
+          "--config",
+          "/home/t3/.config/opencode/browser.json"
+        ],
+        "codemode": false,
+        "timeout": {
+          "startup": 60000,
+          "execution": 120000
+        }
+      },
+      "nanobrowser": {
+        "type": "local",
+        "command": [
+          "node",
+          "/opt/nanobrowser-mcp/nanobrowser_mcp.mjs"
+        ],
+        "environment": {
+          "NANOBROWSER_DIR": "/opt/nanobrowser",
+          "UBOL_DIR": "/opt/ubol",
+          "CHROMIUM_BIN": "/usr/bin/chromium",
+          "NB_PROFILE_DIR": "/home/t3/.local/share/t3-browser/nanobrowser-profile",
+          "NB_OUTPUT_DIR": "/home/t3/.local/share/t3-browser/output",
+          "NB_TASK_TIMEOUT_S": "600",
+          "LLM_BASE_URL": "http://192.168.178.52:8081/v1",
+          "LLM_API_KEY": "{file:~/.config/opencode/nas-llm.key}",
+          "LLM_MODEL": "qwen4",
+          "NB_PLAYWRIGHT_FROM": "/home/t3/.local/lib/node_modules/@playwright/mcp/package.json"
+        },
+        "codemode": false,
+        "timeout": {
+          "startup": 30000,
+          "execution": 660000
+        }
+      }
+    }
+  },
+  "permissions": [
+    {
+      "action": "playwright_browser_click",
+      "resource": "*",
+      "effect": "ask"
+    },
+    {
+      "action": "playwright_browser_type",
+      "resource": "*",
+      "effect": "ask"
+    },
+    {
+      "action": "playwright_browser_press_sequentially",
+      "resource": "*",
+      "effect": "ask"
+    },
+    {
+      "action": "playwright_browser_fill_form",
+      "resource": "*",
+      "effect": "ask"
+    },
+    {
+      "action": "playwright_browser_select_option",
+      "resource": "*",
+      "effect": "ask"
+    },
+    {
+      "action": "playwright_browser_check",
+      "resource": "*",
+      "effect": "ask"
+    },
+    {
+      "action": "playwright_browser_drag",
+      "resource": "*",
+      "effect": "ask"
+    },
+    {
+      "action": "playwright_browser_drop",
+      "resource": "*",
+      "effect": "ask"
+    },
+    {
+      "action": "playwright_browser_file_upload",
+      "resource": "*",
+      "effect": "deny"
+    },
+    {
+      "action": "playwright_browser_handle_dialog",
+      "resource": "*",
+      "effect": "ask"
+    },
+    {
+      "action": "playwright_browser_evaluate",
+      "resource": "*",
+      "effect": "ask"
+    },
+    {
+      "action": "playwright_browser_run_code_unsafe",
+      "resource": "*",
+      "effect": "deny"
+    },
+    {
+      "action": "playwright_browser_mouse_click_xy",
+      "resource": "*",
+      "effect": "ask"
+    },
+    {
+      "action": "playwright_browser_mouse_down",
+      "resource": "*",
+      "effect": "ask"
+    },
+    {
+      "action": "playwright_browser_mouse_up",
+      "resource": "*",
+      "effect": "ask"
+    },
+    {
+      "action": "playwright_browser_mouse_drag_xy",
+      "resource": "*",
+      "effect": "ask"
+    },
+    {
+      "action": "playwright_browser_keydown",
+      "resource": "*",
+      "effect": "ask"
+    },
+    {
+      "action": "playwright_browser_keyup",
+      "resource": "*",
+      "effect": "ask"
+    }
+  ]
 }
