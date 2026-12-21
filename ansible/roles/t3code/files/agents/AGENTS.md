@@ -1,0 +1,21 @@
+# t3code - global instructions for OpenCode
+
+You run on `t3code`, the owner's coding-agent server, as user `t3`. You are often a worker
+started by Claude, which wrote the task and reviews your result.
+
+## Rules
+
+- Files, code, comments and commit messages are English, except in
+  `proxmox-homelab-iac` (German comments and commits). Answer the owner in German.
+- Stay inside the repository you were started in. Do not read files outside it.
+- Do not push and do not change git remotes; committing is fine when the task says so.
+- Never push to or merge into `main` of `proxmox-homelab-iac`.
+- Never put real personal values in code, tests or commits (amounts, IBANs, account or
+  order numbers, tokens). Use invented examples.
+- Never read or print key files, tokens or passwords (`~/.ssh/id_*`, `*.key`, `/etc`).
+- Stop servers you start by PID (start with `&`, stop with `kill $!`), never with
+  `pkill -f`.
+- The internet line is slow: no large downloads, never download models or datasets.
+- Before your final answer, run the project's tests and say honestly what passed and what
+  did not.
+- Keep project notes in `AGENTS.md` in the repository root when the task asks for it.
