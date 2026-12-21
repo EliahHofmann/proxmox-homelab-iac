@@ -25,7 +25,13 @@ while [ "$#" -gt 0 ] && [ "$1" != "--" ]; do
 done
 [ "${1:-}" = "--" ] && shift
 gitro=()
-if [ -e "$DIR/.git" ] && [ "$gitrw" = 0 ]; then
+if [ "$gitrw" = 0 ]; then
+  # Fail closed: a real .git directory, mounted read-only, so code in the sandbox
+  # cannot plant git metadata that runs outside it
+  if [ ! -d "$DIR/.git" ] || [ -L "$DIR/.git" ]; then
+    echo "sandbox.sh: $DIR/.git must be a real directory (or pass --git-rw for a throwaway clone)" >&2
+    exit 2
+  fi
   gitro=(--ro-bind "$DIR/.git" "$DIR/.git")
 fi
 mkdir -p "$HOME/.cache/opencode"
