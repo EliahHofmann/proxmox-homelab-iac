@@ -63,3 +63,29 @@ def test_server_lehnt_lokale_ziele_ab():
     finally:
         srv.shutdown()
         srv.server_close()
+
+
+def test_koerperlaenge():
+    assert p.request_body_length(["Host: x"]) == 0
+    assert p.request_body_length(["Content-Length: 12"]) == 12
+    assert p.request_body_length(["Transfer-Encoding: chunked"]) is None
+    assert p.request_body_length(["Content-Length: -1"]) is None
+
+
+def test_nur_eine_anfrage_pro_verbindung():
+    class Fake:
+        def __init__(self, chunks):
+            self.chunks = list(chunks)
+            self.sent = b""
+
+        def recv(self, n):
+            return self.chunks.pop(0) if self.chunks else b""
+
+        def sendall(self, data):
+            self.sent += data
+
+    client = Fake([b"GET http://other.example/ HTTP/1.1\r\nCookie: secret\r\n\r\n"])
+    up = Fake([])
+    p.forward_exact(client, up, b"body", 4)
+    assert up.sent == b"body"
+    assert client.chunks, "the second request must stay unread"

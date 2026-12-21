@@ -89,6 +89,48 @@ def pump(a, b):
         return
 
 
+def request_body_length(headers):
+    """Content-Length of a plain HTTP request; None if the body is chunked or unclear."""
+    length = 0
+    for h in headers:
+        name, _, value = h.partition(":")
+        name = name.strip().lower()
+        if name == "transfer-encoding":
+            return None
+        if name == "content-length":
+            try:
+                length = int(value.strip())
+            except ValueError:
+                return None
+            if length < 0:
+                return None
+    return length
+
+
+def forward_exact(c, up, first, length):
+    """Send exactly length body bytes from the client (first ones already read)."""
+    first = first[:length]
+    up.sendall(first)
+    left = length - len(first)
+    while left > 0:
+        data = c.recv(min(65536, left))
+        if not data:
+            return
+        up.sendall(data)
+        left -= len(data)
+
+
+def copy_until_closed(src, dst):
+    try:
+        while True:
+            data = src.recv(65536)
+            if not data:
+                return
+            dst.sendall(data)
+    except OSError:
+        return
+
+
 class Handler(socketserver.BaseRequestHandler):
     def deny(self, code=403, text="Forbidden"):
         self.request.sendall(f"HTTP/1.1 {code} {text}\r\nContent-Length: 0\r\nConnection: close\r\n\r\n".encode())
@@ -127,10 +169,22 @@ class Handler(socketserver.BaseRequestHandler):
                 up = connect_checked(host, port)
                 if up is None:
                     return self.deny()
+                body_len = request_body_length(lines[1:])
+                if body_len is None:
+                    up.close()
+                    return self.deny(501, "Not Implemented")
                 keep = [h for h in lines[1:]
                         if not h.lower().startswith(("proxy-", "connection:", "keep-alive:"))]
                 req = "\r\n".join([f"{method} /{path} {version}", *keep, "Connection: close"])
-                up.sendall(req.encode("latin-1") + b"\r\n\r\n" + rest)
+                up.settimeout(None)
+                with up:
+                    up.sendall(req.encode("latin-1") + b"\r\n\r\n")
+                    # Exactly one request per connection: forward only this body, then
+                    # only the answer, and close. A reused connection can never carry a
+                    # second request (or its cookies) to this upstream.
+                    forward_exact(c, up, rest, body_len)
+                    copy_until_closed(up, c)
+                return
         except ValueError:
             return self.deny(400, "Bad Request")
         c.settimeout(None)
