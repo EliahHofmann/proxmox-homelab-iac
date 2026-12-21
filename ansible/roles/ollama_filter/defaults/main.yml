@@ -1,0 +1,4 @@
+---
+ollama_filter_install_path: /opt/ollama-filter
+# Eigener Port; Ollama selbst (11434) bleibt fuer t3code gesperrt
+ollama_filter_port: 11435
