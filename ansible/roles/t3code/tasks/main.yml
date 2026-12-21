@@ -114,6 +114,21 @@
     path: /opt/nanobrowser-mcp/nanobrowser_mcp.mjs
   register: t3code_nanobrowser
 
+- name: Nanobrowser mit Chromium-Sandbox und nur ueber den Proxy
+  ansible.builtin.replace:
+    path: /opt/nanobrowser-mcp/nanobrowser_mcp.mjs
+    regexp: "{{ item.re }}"
+    replace: "{{ item.to }}"
+  loop:
+    - {re: 'chromiumSandbox: false', to: 'chromiumSandbox: true'}
+    - re: 'args: launchArgs\(settings\.extensionDir, settings\.blockerDir\),'
+      to: >-
+        args: [...launchArgs(settings.extensionDir, settings.blockerDir),
+        "--proxy-server=http://127.0.0.1:{{ t3code_egress_proxy_port }}",
+        "--proxy-bypass-list=<-loopback>",
+        "--force-webrtc-ip-handling-policy=disable_non_proxied_udp"],
+  when: t3code_nanobrowser.stat.exists
+
 - name: Hinweis, wenn Nanobrowser fehlt
   ansible.builtin.debug:
     msg: "Nanobrowser fehlt unter /opt - OpenCode hat dann nur Playwright und die Websuche."
@@ -279,6 +294,38 @@
 - name: Projekt-Waechter-Timer aktiv
   ansible.builtin.systemd_service:
     name: t3code-projekt-waechter.timer
+    enabled: true
+    state: started
+    daemon_reload: true
+  ignore_errors: "{{ ansible_check_mode }}"
+
+- name: Verzeichnis fuer den Browser-Proxy
+  ansible.builtin.file:
+    path: /usr/local/lib/t3code
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Proxy fuer die Agenten-Browser bereitstellen
+  ansible.builtin.copy:
+    src: egress_proxy.py
+    dest: /usr/local/lib/t3code/egress_proxy.py
+    owner: root
+    group: root
+    mode: "0755"
+  notify: Browser-Proxy neu starten
+
+- name: Dienst fuer den Browser-Proxy
+  ansible.builtin.template:
+    src: t3code-egress-proxy.service.j2
+    dest: /etc/systemd/system/t3code-egress-proxy.service
+    mode: "0644"
+  notify: Browser-Proxy neu starten
+
+- name: Browser-Proxy aktiv
+  ansible.builtin.systemd_service:
+    name: t3code-egress-proxy
     enabled: true
     state: started
     daemon_reload: true

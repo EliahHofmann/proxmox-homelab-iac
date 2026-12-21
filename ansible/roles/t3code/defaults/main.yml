@@ -8,6 +8,11 @@ t3code_skills_repo: https://github.com/mattpocock/skills.git
 t3code_update_time: "04:15"
 # Wie im Telegram-Bot; die Nanobrowser-Anbindung nutzt dessen playwright-core
 t3code_playwright_mcp_version: "0.0.85"
+# Die Browser kommen nur ueber diesen Proxy ins Netz: oeffentliche Adressen auf 80/443,
+# dazu genau diese Ausnahmen (Nanobrowser spricht selbst mit der Modell-API)
+t3code_egress_proxy_port: 3128
+t3code_egress_proxy_allow:
+  - "192.168.178.52:8081"
 # Hier legt T3 neue Projekte an; der Projekt-Waechter schaut nur hier
 t3code_projekte: "{{ t3code_home }}/projekte"
 # Vault secret/t3code github_admin_token (Fine-grained, Administration: write).

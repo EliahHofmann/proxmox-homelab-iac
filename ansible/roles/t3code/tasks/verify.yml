@@ -26,3 +26,17 @@
   register: t3code_verify_waechter
   changed_when: false
   failed_when: t3code_verify_waechter.stdout != "active"
+
+- name: Browser-Proxy aktiv
+  ansible.builtin.command: systemctl is-active t3code-egress-proxy  # noqa: command-instead-of-module
+  register: t3code_verify_proxy
+  changed_when: false
+  failed_when: t3code_verify_proxy.stdout != "active"
+
+- name: Browser-Proxy sperrt lokale Ziele
+  ansible.builtin.command: >-
+    curl -s -o /dev/null -w "%{http_code}" --max-time 5
+    -x http://127.0.0.1:{{ t3code_egress_proxy_port }} http://127.0.0.2:3773/
+  register: t3code_verify_proxy_block
+  changed_when: false
+  failed_when: t3code_verify_proxy_block.stdout != "403"

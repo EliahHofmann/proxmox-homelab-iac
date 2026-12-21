@@ -9,7 +9,10 @@
       "args": [
         "--disable-extensions-except=/opt/ubol",
         "--load-extension=/opt/ubol",
-        "--autoplay-policy=user-gesture-required"
+        "--autoplay-policy=user-gesture-required",
+        "--proxy-server=http://127.0.0.1:3128",
+        "--proxy-bypass-list=<-loopback>",
+        "--force-webrtc-ip-handling-policy=disable_non_proxied_udp"
       ]
     }
   },
