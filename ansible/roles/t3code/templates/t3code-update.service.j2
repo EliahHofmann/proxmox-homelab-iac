@@ -1,0 +1,9 @@
+# Verwaltet von Ansible (t3code)
+[Unit]
+Description=T3, OpenCode und Skills aktualisieren
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/t3code-update

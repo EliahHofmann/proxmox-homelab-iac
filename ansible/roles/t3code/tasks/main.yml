@@ -1,0 +1,151 @@
+---
+# T3 Code mit OpenCode (Heimserver-Modelle) und Claude Code. Alles laeuft als
+# Benutzer t3; Anmeldungen (T3 Connect, Claude, GitHub) macht der Besitzer
+# selbst, der Schluessel fuer die KI-API liegt nur auf dem Host.
+- name: Pakete fuer die Coding-Agenten
+  ansible.builtin.apt:
+    name: "{{ t3code_packages }}"
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Benutzer fuer T3
+  ansible.builtin.user:
+    name: "{{ t3code_user }}"
+    home: "{{ t3code_home }}"
+    shell: /bin/bash
+  register: t3code_account
+
+# Ohne Linger startet der Benutzer-Dienst erst, wenn sich t3 anmeldet
+- name: Benutzer-Dienste laufen ohne Anmeldung (Linger)
+  ansible.builtin.command: loginctl enable-linger {{ t3code_user }}
+  args:
+    creates: /var/lib/systemd/linger/{{ t3code_user }}
+
+- name: Benutzer-Manager von t3 laeuft
+  ansible.builtin.systemd_service:
+    name: user@{{ t3code_account.uid }}.service
+    state: started
+
+- name: Verzeichnisse von t3
+  ansible.builtin.file:
+    path: "{{ t3code_home }}/{{ item }}"
+    state: directory
+    owner: "{{ t3code_user }}"
+    group: "{{ t3code_user }}"
+    mode: "0700"
+  loop: [.ssh, .local, .local/bin, .config, .config/opencode]
+
+# Besitzer-Geraete (z. B. der Agent auf dem PC) duerfen sich als t3 anmelden;
+# der Pipeline-Schluessel nicht. Kommt aus der Rolle ssh_access (gleicher Lauf).
+- name: SSH-Schluessel des Besitzers fuer t3
+  ansible.builtin.copy:
+    dest: "{{ t3code_home }}/.ssh/authorized_keys"
+    content: |
+      # Verwaltet von Ansible (t3code) - Aenderungen von Hand werden ueberschrieben.
+      {% for k in ssh_access_keys if k.body != ssh_access_pipeline_body %}
+      {{ k.body }}{% if k.comment %} {{ k.comment }}{% endif %}
+
+      {% endfor %}
+    owner: "{{ t3code_user }}"
+    group: "{{ t3code_user }}"
+    mode: "0600"
+  when: ssh_access_ok | default(false) | bool
+
+- name: Npm installiert global nach ~/.local
+  ansible.builtin.copy:
+    dest: "{{ t3code_home }}/.npmrc"
+    content: "prefix={{ t3code_home }}/.local\n"
+    owner: "{{ t3code_user }}"
+    group: "{{ t3code_user }}"
+    mode: "0644"
+
+- name: Installer von T3 und Claude Code holen
+  ansible.builtin.get_url:
+    url: "{{ item.url }}"
+    dest: "{{ t3code_home }}/.local/{{ item.name }}"
+    owner: "{{ t3code_user }}"
+    group: "{{ t3code_user }}"
+    mode: "0644"
+  loop:
+    - {name: t3-install.sh, url: "https://t3.codes/install.sh"}
+    - {name: claude-install.sh, url: "https://claude.ai/install.sh"}
+
+# Danach aktualisieren sich die Werkzeuge selbst (Timer unten, Claude allein)
+- name: T3, OpenCode und Claude Code installieren
+  ansible.builtin.command: "{{ item.cmd }}"
+  args:
+    creates: "{{ t3code_home }}/.local/bin/{{ item.bin }}"
+    chdir: "{{ t3code_home }}"
+  become: true
+  become_user: "{{ t3code_user }}"
+  # Kein sudo im Container: root wechselt per su zu t3
+  become_method: ansible.builtin.su
+  environment: "{{ t3code_env }}"
+  loop:
+    - {bin: t3, cmd: "sh {{ t3code_home }}/.local/t3-install.sh"}
+    - {bin: opencode, cmd: "npm install -g @opencode/cli"}
+    - {bin: claude, cmd: "bash {{ t3code_home }}/.local/claude-install.sh"}
+
+- name: OpenCode-Konfiguration (nur Heimserver-Modelle)
+  ansible.builtin.copy:
+    src: opencode.json
+    dest: "{{ t3code_home }}/.config/opencode/opencode.json"
+    owner: "{{ t3code_user }}"
+    group: "{{ t3code_user }}"
+    mode: "0644"
+
+- name: Schluessel fuer die KI-API vorhanden?
+  ansible.builtin.stat:
+    path: "{{ t3code_home }}/.config/opencode/nas-llm.key"
+  register: t3code_key
+
+- name: Schluessel fehlt
+  ansible.builtin.debug:
+    msg: "nas-llm.key fehlt: Schluessel von Hand vom NAS (~/vibe/.api-key-t3code) ablegen, 0600, Besitzer t3"
+  when: not t3code_key.stat.exists
+
+- name: Skript fuer die Skills
+  ansible.builtin.copy:
+    src: t3code-skills-sync
+    dest: /usr/local/bin/t3code-skills-sync
+    mode: "0755"
+
+- name: Skills einmal holen
+  ansible.builtin.command: /usr/local/bin/t3code-skills-sync {{ t3code_skills_repo }}
+  args:
+    creates: "{{ t3code_home }}/.config/opencode/skills/.mattpocock-skills"
+  become: true
+  become_user: "{{ t3code_user }}"
+  # Kein sudo im Container: root wechselt per su zu t3
+  become_method: ansible.builtin.su
+  environment: "{{ t3code_env }}"
+
+- name: T3 als Benutzer-Dienst
+  ansible.builtin.command: t3 service install
+  args:
+    creates: "{{ t3code_home }}/.config/systemd/user/t3code.service"
+    chdir: "{{ t3code_home }}"
+  become: true
+  become_user: "{{ t3code_user }}"
+  # Kein sudo im Container: root wechselt per su zu t3
+  become_method: ansible.builtin.su
+  environment: "{{ t3code_env }}"
+
+- name: Naechtliches Update (Skript, Dienst, Timer)
+  ansible.builtin.template:
+    src: "{{ item.src }}"
+    dest: "{{ item.dest }}"
+    mode: "{{ item.mode }}"
+  loop:
+    - {src: t3code-update.sh.j2, dest: /usr/local/sbin/t3code-update, mode: "0755"}
+    - {src: t3code-update.service.j2, dest: /etc/systemd/system/t3code-update.service, mode: "0644"}
+    - {src: t3code-update.timer.j2, dest: /etc/systemd/system/t3code-update.timer, mode: "0644"}
+
+- name: Update-Timer aktiv
+  ansible.builtin.systemd_service:
+    name: t3code-update.timer
+    enabled: true
+    state: started
+    daemon_reload: true
+  ignore_errors: "{{ ansible_check_mode }}"

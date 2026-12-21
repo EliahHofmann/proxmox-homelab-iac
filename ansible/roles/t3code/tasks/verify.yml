@@ -1,0 +1,22 @@
+---
+- name: T3-Dienst laeuft
+  ansible.builtin.command: systemctl --user --machine={{ t3code_user }}@ is-active t3code.service  # noqa: command-instead-of-module
+  register: t3code_verify_service
+  changed_when: false
+  failed_when: t3code_verify_service.stdout != "active"
+
+- name: KI-API mit dem Schluessel von t3 erreichbar
+  ansible.builtin.shell: |
+    set -eu
+    k=$(cat {{ t3code_home }}/.config/opencode/nas-llm.key)
+    curl -s -o /dev/null -w '%{http_code}' --max-time 120 -H "Authorization: Bearer $k" http://192.168.178.52:8081/v1/models
+  register: t3code_verify_api
+  changed_when: false
+  no_log: true
+  failed_when: t3code_verify_api.stdout != "200"
+
+- name: Update-Timer aktiv
+  ansible.builtin.command: systemctl is-active t3code-update.timer  # noqa: command-instead-of-module
+  register: t3code_verify_timer
+  changed_when: false
+  failed_when: t3code_verify_timer.stdout != "active"

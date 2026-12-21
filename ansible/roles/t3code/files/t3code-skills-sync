@@ -1,0 +1,38 @@
+#!/bin/sh
+# Holt die Skills (mattpocock/skills) und legt die im Plugin-Manifest gelisteten
+# fuer OpenCode und Claude Code ab. Laeuft als Benutzer t3, ohne Netz-Sonderrechte.
+# Aufruf: t3code-skills-sync REPO-URL
+set -eu
+repo="$1"
+src="$HOME/.local/share/mattpocock-skills"
+if [ -d "$src/.git" ]; then
+  git -C "$src" fetch -q --depth 1 origin
+  git -C "$src" reset -q --hard FETCH_HEAD
+else
+  git clone -q --depth 1 "$repo" "$src"
+fi
+for dst in "$HOME/.config/opencode/skills" "$HOME/.claude/skills"; do
+  mkdir -p "$dst"
+  # Nur die Skills, die dieses Skript beim letzten Lauf angelegt hat, werden ersetzt
+  if [ -f "$dst/.mattpocock-skills" ]; then
+    while read -r name; do
+      case "$name" in ''|*/*|.*) continue ;; esac
+      rm -rf "${dst:?}/$name"
+    done < "$dst/.mattpocock-skills"
+  fi
+  : > "$dst/.mattpocock-skills"
+  python3 - "$src" "$dst" <<'EOF'
+import json, os, shutil, sys
+src, dst = sys.argv[1], sys.argv[2]
+names = []
+for p in json.load(open(os.path.join(src, ".claude-plugin", "plugin.json")))["skills"]:
+    name = os.path.basename(p.rstrip("/"))
+    if not os.path.isfile(os.path.join(src, p, "SKILL.md")) or os.path.exists(os.path.join(dst, name)):
+        continue
+    shutil.copytree(os.path.join(src, p), os.path.join(dst, name))
+    names.append(name)
+with open(os.path.join(dst, ".mattpocock-skills"), "w") as f:
+    f.write("\n".join(names) + "\n")
+print(f"{dst}: {len(names)} Skills")
+EOF
+done

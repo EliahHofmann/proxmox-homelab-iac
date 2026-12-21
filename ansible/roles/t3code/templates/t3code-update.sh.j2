@@ -1,0 +1,18 @@
+#!/bin/sh
+# Verwaltet von Ansible (t3code). Naechtlich: T3 (mit Dienst-Neustart),
+# OpenCode und die Skills auf den neuesten Stand. Claude Code macht das selbst.
+# Downloads laufen ueber die Internet-Drossel des Containers.
+set -u
+U={{ t3code_user }}
+UID_T3=$(id -u "$U")
+as_t3() {
+  runuser -u "$U" -- env HOME={{ t3code_home }} \
+    PATH={{ t3code_home }}/.local/bin:/usr/local/bin:/usr/bin:/bin \
+    XDG_RUNTIME_DIR=/run/user/$UID_T3 DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/$UID_T3/bus \
+    sh -c "cd ~ && $1"
+}
+rc=0
+as_t3 "t3 update --yes" || rc=1
+as_t3 "npm install -g @opencode/cli@latest --no-fund --no-audit" || rc=1
+as_t3 "/usr/local/bin/t3code-skills-sync {{ t3code_skills_repo }}" || rc=1
+exit $rc

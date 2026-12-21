@@ -84,6 +84,13 @@
   roles:
     - nasgate
 
+# Nach ssh_access: die Rolle uebernimmt dessen Besitzer-Schluessel fuer t3
+- name: Setup T3 Code (Coding-Agenten)
+  hosts: tag_t3code
+  become: true
+  roles:
+    - t3code
+
 - name: Setup Monitoring Dienst
   hosts: tag_monitoring
   become: true
