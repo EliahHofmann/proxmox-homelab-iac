@@ -34,13 +34,14 @@ def _as_list(v):
 
 
 def owner_ipset(policy):
-    """Ganzes LAN, ohne Router, Knoten, reservierte Adressen und Gaeste.
+    """Ganzes LAN, ohne Router, Knoten, reservierte Adressen, not_owner und Gaeste.
 
     Gaeste mit owner_proxy (Tailscale) bleiben drin: sie reichen Verbindungen
     der Besitzer-Geraete durch.
     """
     entries = [(policy["lan"], False)]
-    excluded = [policy["router"], *policy["nodes"], *policy.get("reserved", [])]
+    excluded = [policy["router"], *policy["nodes"], *policy.get("reserved", []),
+                *policy.get("not_owner", [])]
     excluded += [g["ip"] for g in policy["guests"].values() if not g.get("owner_proxy")]
     entries += [(ip, True) for ip in excluded]
     return entries
@@ -118,6 +119,11 @@ def render_guest(policy, name):
             rules.append({"type": "out", "action": "ACCEPT", "dest": ",".join(proxies),
                           "comment": "Gaeste mit owner_proxy"})
         rules.append({"type": "out", **block, "dest": "+owner", "comment": "keine Besitzer-Geraete"})
+        # not_owner fehlt im owner-Set, bleibt fuer Gaeste aber genauso gesperrt
+        # (Ausnahmen nur ueber host_access, die oben schon erlaubt sind)
+        if policy.get("not_owner"):
+            rules.append({"type": "out", **block, "dest": ",".join(policy["not_owner"]),
+                          "comment": "keine LAN-Server"})
     for r in rules:
         r.setdefault("log", "nolog")
         r["enable"] = 1

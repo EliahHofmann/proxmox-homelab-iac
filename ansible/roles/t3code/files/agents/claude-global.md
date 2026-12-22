@@ -11,12 +11,25 @@ commit messages, specs, prompts for workers - is **English**. Exception:
 
 ## Where you are
 
-- Isolated container: no access to the NAS, other guests or the router. Reachable are
-  GitHub, package mirrors, the home-server model API and the Ollama filter.
+- Isolated container: no access to other guests or the router. Reachable are GitHub,
+  package mirrors, the home-server model API, the Ollama filter, and the AI server by SSH.
+- AI server (NAS, runs llama-swap and the models): `ssh nas` (user `nas`, no root; sudo
+  without password only for `systemctl suspend` and `nvidia-smi -pl 100|115|130|140|150`).
+  It sleeps when idle and wakes on the first connection (~10 s). Rules there:
+  - The Telegram bot uses `qwen4` on it. Do not load another model, restart llama-swap or
+    run benchmarks while the bot is busy; ask the owner first if unsure.
+  - A model swap needs 2 minutes of quiet (swap gate); some models answer 409 meanwhile.
+  - Keep it awake for long work with `touch ~/.no-suspend`, remove the file afterwards.
+  - Back up a config before changing it (`cp x x.bak-<date>`), never print API keys
+    (`~/vibe/.api-key*`, `~/vibe/.swap-env`), stop only processes you started.
+  - Anything that needs root (packages, kernel, fstab, limits): describe the commands
+    and let the owner run them.
+- Projects: new private repos of the account are cloned here and added to
+  T3 automatically; clean repos are fast-forwarded from GitHub every 2 minutes.
 - Projects live in `~/projekte/<name>`. Each GitHub repo has its own deploy key
   (`~/.ssh/id_gh_<repo>`, host alias `github-<repo>`); there is no GitHub login here.
 - A new T3 project under `~/projekte` without a remote automatically gets a private GitHub
-  repo and is pushed every 2 minutes; removing it from T3 archives the repo.
+  repo and is pushed every 2 minutes; removing a project created here archives its repo.
 - The internet line is slow (about 4 Mbit/s). Avoid large downloads; never download
   models or datasets.
 

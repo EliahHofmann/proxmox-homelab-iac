@@ -331,3 +331,42 @@
     state: started
     daemon_reload: true
   ignore_errors: "{{ ansible_check_mode }}"
+
+# Der oeffentliche Schluessel wird von Hand auf dem NAS eingetragen
+# (~nas/.ssh/authorized_keys, mit restrict), der NAS gehoert nicht zu Ansible
+- name: SSH-Schluessel fuer den KI-Server
+  ansible.builtin.command: ssh-keygen -q -t ed25519 -N "" -C "t3code -> nas" -f {{ t3code_home }}/.ssh/id_nas
+  args:
+    creates: "{{ t3code_home }}/.ssh/id_nas"
+  become: true
+  become_user: "{{ t3code_user }}"
+  become_method: ansible.builtin.su
+
+- name: Host-Schluessel des KI-Servers fest hinterlegt
+  become: true
+  become_user: "{{ t3code_user }}"
+  become_method: ansible.builtin.su
+  ansible.builtin.lineinfile:
+    path: "{{ t3code_home }}/.ssh/known_hosts"
+    line: "{{ t3code_nas_known_host }}"
+    create: true
+    mode: "0644"
+
+- name: SSH-Kurzname nas
+  become: true
+  become_user: "{{ t3code_user }}"
+  become_method: ansible.builtin.su
+  ansible.builtin.blockinfile:
+    path: "{{ t3code_home }}/.ssh/config"
+    marker: "# {mark} ansible: nas"
+    create: true
+    mode: "0600"
+    block: |
+      Host nas
+        HostName {{ t3code_nas_ssh_host }}
+        Port {{ t3code_nas_ssh_port }}
+        User nas
+        IdentityFile ~/.ssh/id_nas
+        IdentitiesOnly yes
+        StrictHostKeyChecking yes
+        ForwardAgent no
