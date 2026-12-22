@@ -61,6 +61,8 @@ host_access:
   # Abgeschottete Gaeste brauchen die Gast-Dienste ausdruecklich
   # KI-API ueber den Keepalive-Proxy (nur /v1/, eigener Schluessel), nicht llama-swap direkt
   - {guest: t3code, host: 192.168.178.52, port: 8081, comment: "KI-API (Keepalive-Proxy ueber nasgate)"}
+  # SSH auf den KI-Server als Benutzer nas (ohne Root, wie vom PC), fuers Tuning von unterwegs
+  - {guest: t3code, host: 192.168.178.52, port: 2222, comment: "SSH zum NAS ueber nasgate"}
   - {guest: t3code, host: 192.168.178.60, port: "3101,3142", comment: "Loki-Waechter, Paket-Cache"}
   - {guest: t3code, host: 192.168.178.85, port: 11435, comment: "Ollama-Filter (nur Chat und Modellliste)"}
 
@@ -81,6 +83,8 @@ in:
     - {port: 8081, from: [traefik]}
     # Coding-Agenten im Container t3code: nur die OpenAI-Pfade
     - {port: 8081, from: [t3code]}
+    # SSH zum NAS (Benutzer nas, eigener Schluessel, ohne Weiterleitungen)
+    - {port: 2222, from: [t3code]}
   monitoring:
     # Logs nur ueber den Loki-Waechter (HTTPS + Passwort); Loki selbst ist
     # nur auf der VM erreichbar (Grafana, Pruefungen, Fehlersuche per SSH)

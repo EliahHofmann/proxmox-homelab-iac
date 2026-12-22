@@ -45,3 +45,7 @@ t3code_env:
   PATH: "{{ t3code_home }}/.local/bin:/usr/local/bin:/usr/bin:/bin"
   XDG_RUNTIME_DIR: "/run/user/{{ t3code_uid }}"
   DBUS_SESSION_BUS_ADDRESS: "unix:path=/run/user/{{ t3code_uid }}/bus"
+# SSH zum KI-Server (NAS) ueber nasgate, als Benutzer nas; der Host-Schluessel ist fest
+t3code_nas_ssh_host: 192.168.178.52
+t3code_nas_ssh_port: 2222
+t3code_nas_known_host: "[192.168.178.52]:2222 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIH2A2kCeKsWF52WC+Y/CRkPp/JMkdqVnYXTt0qn6FH9T"
