@@ -313,7 +313,7 @@
     {
       "action": "playwright_browser_file_upload",
       "resource": "*",
-      "effect": "ask"
+      "effect": "deny"
     },
     {
       "action": "playwright_browser_handle_dialog",
