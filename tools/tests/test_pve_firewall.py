@@ -50,6 +50,14 @@ def test_owner_ipset_schliesst_infrastruktur_aus():
     assert "192.168.178.33" not in excluded
 
 
+def test_not_owner_zaehlt_nicht_als_besitzer():
+    # Der KI-Server steht in der echten Policy unter not_owner
+    assert ("192.168.178.51", True) in fw.render_guest(POLICY, "qwen3")["ipsets"]["owner"]
+    # Ohne den Eintrag zaehlt er als Besitzer-Geraet
+    ohne = {k: v for k, v in POLICY.items() if k != "not_owner"}
+    assert ("192.168.178.51", True) not in fw.render_guest(ohne, "qwen3")["ipsets"]["owner"]
+
+
 def test_gemeinsame_regeln():
     g = fw.render_guest(POLICY, "jellyfin")
     assert allows(g, "+owner", 22)
