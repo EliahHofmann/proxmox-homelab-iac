@@ -338,9 +338,11 @@ def test_nur_nasgate_erreicht_den_nas():
     assert set(nas["dport"].split(",")) == NAS_PORTS
     # Die Freigabe muss vor der Sperre fuer Besitzer-Geraete stehen
     assert dests.index("192.168.178.51") < dests.index("+owner")
-    # Der NAS bleibt fuer alle anderen Gaeste ein gesperrtes Besitzer-Geraet
+    # Der NAS bleibt fuer alle anderen Gaeste gesperrt: keine Freigabe, aber eine Sperre
     for name in ("traefik", "nextcloud", "finance", "jellyfin"):
-        assert "192.168.178.51" not in [r.get("dest") for r in rules(fw.render_guest(POLICY, name), "out")]
+        to_nas = [r for r in rules(fw.render_guest(POLICY, name), "out")
+                  if "192.168.178.51" in (r.get("dest") or "").split(",")]
+        assert to_nas and all(r["action"] != "ACCEPT" for r in to_nas), name
 
 
 def test_nasgate_darf_das_weck_paket_ins_lan_senden():
@@ -393,3 +395,21 @@ def test_loki_ist_von_aussen_nur_ueber_den_waechter_erreichbar():
     assert allows(g, "192.168.178.86", 3101)
 
 
+def _out_rules(g):
+    return [r for r in g["rules"] if r["type"] == "out"]
+
+
+def test_not_owner_bleibt_fuer_gaeste_gesperrt():
+    g = fw.render_guest(POLICY, "jellyfin")
+    blocks = [r for r in _out_rules(g) if r["action"] in ("DROP", "REJECT")
+              and "192.168.178.51" in r.get("dest", "").split(",")]
+    assert blocks, "ein normaler Gast darf den KI-Server nicht erreichen"
+
+
+def test_not_owner_ausnahme_ueber_host_access():
+    g = fw.render_guest(POLICY, "nasgate")
+    rules = _out_rules(g)
+    accept = next(i for i, r in enumerate(rules) if r["action"] == "ACCEPT" and r.get("dest") == "192.168.178.51")
+    block = next(i for i, r in enumerate(rules) if r["action"] in ("DROP", "REJECT")
+                 and "192.168.178.51" in r.get("dest", "").split(","))
+    assert accept < block
