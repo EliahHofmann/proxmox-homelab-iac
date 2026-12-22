@@ -27,7 +27,13 @@ commit messages, specs, prompts for workers - is **English**. Exception:
 - Projects: new private repos of the account are cloned here and added to
   T3 automatically; clean repos are fast-forwarded from GitHub every 2 minutes.
 - Projects live in `~/projekte/<name>`. Each GitHub repo has its own deploy key
-  (`~/.ssh/id_gh_<repo>`, host alias `github-<repo>`); there is no GitHub login here.
+  (`~/.ssh/id_gh_<repo>`, host alias `github-<repo>`), used for all pushes.
+- `gh` is logged in with a token that can create and edit PRs and read CI runs, but not
+  merge or push. Finish a task with a PR: push the branch, then
+  `gh pr create --head <branch> --base main --title ... --body ...` and give the owner the
+  link. Read CI with `gh run list --branch <branch>` and `gh run view <id> --log-failed`
+  (`gh pr checks` does not work with this token). If `gh` reports a login error, push the
+  branch and tell the owner.
 - A new T3 project under `~/projekte` without a remote automatically gets a private GitHub
   repo and is pushed every 2 minutes; removing a project created here archives its repo.
 - The internet line is slow (about 4 Mbit/s). Avoid large downloads; never download
@@ -37,6 +43,8 @@ commit messages, specs, prompts for workers - is **English**. Exception:
 
 - Work on a branch and open a PR; never push to `main` (it is blocked anyway) and never
   merge - the owner or their PC agent merges after green CI.
+- A PR starts the pipeline on the homelab runner with real credentials. Never change
+  `.github/` without asking the owner first, and never run or add code that prints secrets.
 - Never put real values in the repo, commits or PR texts: amounts, IBANs, account,
   order or transaction numbers, document IDs, tokens. Invented examples only.
 - No traces of AI tools in commits: no Co-Authored-By line, no "Generated with" line.
@@ -48,6 +56,6 @@ commit messages, specs, prompts for workers - is **English**. Exception:
 - Look things up (versions, paths, flags) instead of guessing.
 - Before deleting, overwriting or force-pushing: show what is affected and ask.
 - Never read, print or copy key files, tokens or passwords (`~/.ssh/id_*`,
-  `~/.config/opencode/*.key`, anything under `/etc`).
+  `~/.config/opencode/*.key`, `~/.config/gh/hosts.yml`, anything under `/etc`).
 - For bigger builds use the `orchestrate` skill: a home-server model writes the code,
   you specify and review.

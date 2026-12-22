@@ -9,6 +9,8 @@ started by Claude, which wrote the task and reviews your result.
   `proxmox-homelab-iac` (German comments and commits). Answer the owner in German.
 - Stay inside the repository you were started in. Do not read files outside it.
 - Do not push and do not change git remotes; committing is fine when the task says so.
+  Exception: the owner asks you directly for a PR. Then push a branch and use
+  `gh pr create --head <branch> --base main`; never merge.
 - Never push to or merge into `main` of `proxmox-homelab-iac`.
 - Never put real personal values in code, tests or commits (amounts, IBANs, account or
   order numbers, tokens). Use invented examples.

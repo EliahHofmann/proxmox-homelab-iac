@@ -27,6 +27,23 @@
   changed_when: false
   failed_when: t3code_verify_waechter.stdout != "active"
 
+# Faellt auch auf, wenn der Token abgelaufen ist
+- name: Anmeldung von gh vorhanden?
+  ansible.builtin.stat:
+    path: "{{ t3code_home }}/.config/gh/hosts.yml"
+  register: t3code_verify_gh_hosts
+
+- name: PR-Token von gh gueltig
+  ansible.builtin.command: gh api user --jq .login
+  become: true
+  become_user: "{{ t3code_user }}"
+  become_method: ansible.builtin.su
+  environment: "{{ t3code_env }}"
+  register: t3code_verify_gh
+  changed_when: false
+  failed_when: t3code_verify_gh.stdout != t3code_github_user
+  when: t3code_verify_gh_hosts.stat.exists
+
 - name: Browser-Proxy aktiv
   ansible.builtin.command: systemctl is-active t3code-egress-proxy  # noqa: command-instead-of-module
   register: t3code_verify_proxy
