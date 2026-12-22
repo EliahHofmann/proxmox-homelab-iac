@@ -127,7 +127,7 @@ class Drossel:
 DROSSEL = None
 
 
-def run(args, cwd=None, check=True, timeout=1800):
+def run(args, cwd=None, check=True, timeout=1800, stdin=None):
     env = dict(os.environ)
     if DROSSEL is not None:
         # git und gh gehen nur ueber die Drossel; alles andere scheitert lieber
@@ -137,7 +137,7 @@ def run(args, cwd=None, check=True, timeout=1800):
         for k in ("NO_PROXY", "no_proxy"):
             env.pop(k, None)
     return subprocess.run(args, cwd=cwd, check=check, capture_output=True, text=True,
-                          timeout=timeout, creationflags=NO_WINDOW, env=env)
+                          timeout=timeout, creationflags=NO_WINDOW, env=env, input=stdin)
 
 
 def repo_name(folder):
@@ -230,6 +230,29 @@ class Sync:
             out.append((rel, st.st_size, st.st_mtime))
         return out
 
+    def check_history(self, d):
+        """Bestehende Commits werden mit hochgeladen: auch jede alte Datei pruefen."""
+        if run(["git", "-C", str(d), "rev-parse", "--verify", "--quiet", "HEAD"], check=False).returncode != 0:
+            return None
+        objs = run(["git", "-C", str(d), "rev-list", "--objects", "--all"]).stdout
+        names, ids = {}, []
+        for line in objs.splitlines():
+            oid, _, path = line.partition(" ")
+            if path:
+                names[oid] = path
+                ids.append(oid)
+        if not ids:
+            return None
+        res = run(["git", "-C", str(d), "cat-file", "--batch-check=%(objectname) %(objecttype) %(objectsize)"],
+                  check=False, stdin="\n".join(ids) + "\n")
+        files = []
+        for line in res.stdout.splitlines():
+            oid, kind, size = line.split(" ")
+            if kind == "blob":
+                files.append((names[oid], int(size), 0))
+        reason = check_files(files, time.time()) if files else None
+        return f"alte Commits: {reason}" if reason else None
+
     def publish(self, d, state):
         fresh = not (d / ".git").exists()
         if fresh:
@@ -240,6 +263,8 @@ class Sync:
                 old = time.time() - SETTLE_SECONDS - 1
                 os.utime(d / ".gitignore", (old, old))
         reason = check_files(self.candidate_files(d), time.time())
+        if reason is None and not fresh:
+            reason = self.check_history(d)
         if reason:
             if state["skipped"].get(d.name) != reason:
                 self.log(f"{d.name}: nicht hochgeladen ({reason})")
