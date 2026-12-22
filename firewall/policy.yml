@@ -10,6 +10,10 @@ router: 192.168.178.1
 nodes: [192.168.178.10, 192.168.178.11]
 # Gestoppte Gaeste: zaehlen nicht als Geraete des Besitzers
 reserved: [192.168.178.178]
+# LAN-Server, die Agenten erreichen koennen (KI-Server per SSH von t3code): keine
+# Besitzer-Rechte, also kein SSH/Vault/UIs der Gaeste von dort. Was alle im LAN
+# duerfen (DNS, Traefik), duerfen sie weiter.
+not_owner: [192.168.178.51]
 
 guests:
   adguard:     {vmid: 100, ip: 192.168.178.30, mode: enforce}

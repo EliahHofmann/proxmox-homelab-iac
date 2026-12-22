@@ -34,13 +34,14 @@ def _as_list(v):
 
 
 def owner_ipset(policy):
-    """Ganzes LAN, ohne Router, Knoten, reservierte Adressen und Gaeste.
+    """Ganzes LAN, ohne Router, Knoten, reservierte Adressen, not_owner und Gaeste.
 
     Gaeste mit owner_proxy (Tailscale) bleiben drin: sie reichen Verbindungen
     der Besitzer-Geraete durch.
     """
     entries = [(policy["lan"], False)]
-    excluded = [policy["router"], *policy["nodes"], *policy.get("reserved", [])]
+    excluded = [policy["router"], *policy["nodes"], *policy.get("reserved", []),
+                *policy.get("not_owner", [])]
     excluded += [g["ip"] for g in policy["guests"].values() if not g.get("owner_proxy")]
     entries += [(ip, True) for ip in excluded]
     return entries
