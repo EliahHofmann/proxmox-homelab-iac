@@ -281,6 +281,11 @@
       "effect": "ask"
     },
     {
+      "action": "playwright_browser_press_key",
+      "resource": "*",
+      "effect": "ask"
+    },
+    {
       "action": "playwright_browser_fill_form",
       "resource": "*",
       "effect": "ask"
@@ -308,7 +313,7 @@
     {
       "action": "playwright_browser_file_upload",
       "resource": "*",
-      "effect": "deny"
+      "effect": "ask"
     },
     {
       "action": "playwright_browser_handle_dialog",
