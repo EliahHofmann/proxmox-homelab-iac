@@ -22,6 +22,33 @@ started by Claude, which wrote the task and reviews your result.
   did not.
 - Keep project notes in `AGENTS.md` in the repository root when the task asks for it.
 
+## Skills
+
+Skills are the default way of working. Before each task, and again when the task changes
+kind, load every skill below that fits, without being asked, and follow it:
+
+- `tdd`: new features or changed behaviour that tests can check.
+- `diagnosing-bugs`: something is broken, failing or slow and the cause is not obvious at
+  first sight.
+- `codebase-design`: a new module, or a changed interface between modules.
+- `domain-modeling`: project terms are unclear or new, or a `GLOSSARY.md` or ADR is written.
+- `prototype`: a design question that a throwaway build answers faster than discussion.
+- `research`: a question that needs docs, API facts or several sources.
+- `code-review`: the owner asks for a review of a branch, a PR or changes. Run its two
+  reviews one after the other when the model serves one request at a time (`nemochonk`).
+- `grilling`: the owner wants a plan or idea challenged.
+- `pr`: writing a PR text. `wizard`: steps only the owner can do. `writing-for-agents`:
+  editing a skill, `AGENTS.md` or `CLAUDE.md`.
+
+Questions, one-line edits, docs, config and pure styling start directly, unless a line above
+names them. The other skills are started by the owner; when one fits (e.g. `to-spec`,
+`handoff`), name it in one line.
+
+Load each skill once per session; reading its files is allowed although they lie outside the
+repository. Where a skill says to confirm something with the user (e.g. the seams in `tdd`),
+ask only if the owner is in the conversation. As a worker decide yourself, state the choice in
+one line and go on. The task and the specification come before a skill.
+
 ## Browser
 
 - Steer the browser yourself with the `playwright_*` tools; for a quick lookup use the web
