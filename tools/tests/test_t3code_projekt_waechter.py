@@ -100,3 +100,29 @@ def test_t3_projects_ohne_tabelle_ist_none(tmp_path):
     db = tmp_path / "leer.sqlite"
     sqlite3.connect(db).close()
     assert w.t3_projects(db) is None
+
+
+def test_remote_repo_aus_urls():
+    assert w.remote_repo("git@github-ki:Owner/Repo.git") == "owner/repo"
+    assert w.remote_repo("git@github.com:owner/repo") == "owner/repo"
+    assert w.remote_repo("https://github.com/owner/repo.git\n") == "owner/repo"
+    assert w.remote_repo("https://gitlab.com/owner/repo.git") is None
+
+
+def _r(name, private=True, archived=False):
+    return {"name": name, "full_name": f"owner/{name}", "private": private, "archived": archived,
+            "owner": {"login": "owner"}}
+
+
+def test_plan_clone_nur_fehlende_private():
+    repos = [_r("neu"), _r("da"), _r("oeffentlich", private=False), _r("alt", archived=True),
+             _r("entfernt")]
+    todo = w.plan_clone(repos, {"owner/da"}, {"owner/entfernt"})
+    assert [r["name"] for r in todo] == ["neu"]
+
+
+def test_vorspulen_nur_wenn_nichts_offen():
+    assert w.ff_decision(dirty=False, ahead=0, behind=2)
+    assert not w.ff_decision(dirty=True, ahead=0, behind=2)
+    assert not w.ff_decision(dirty=False, ahead=1, behind=2)
+    assert not w.ff_decision(dirty=False, ahead=0, behind=0)
