@@ -288,6 +288,7 @@
     mode: "{{ item.mode }}"
   loop:
     - {src: t3code_projekt_waechter.py, dest: /usr/local/sbin/t3code-projekt-waechter, mode: "0755"}
+    - {src: ssh_drossel.py, dest: /usr/local/sbin/t3code-ssh-drossel, mode: "0755"}
     - {src: t3code-projekt-waechter.service, dest: /etc/systemd/system/t3code-projekt-waechter.service, mode: "0644"}
     - {src: t3code-projekt-waechter.timer, dest: /etc/systemd/system/t3code-projekt-waechter.timer, mode: "0644"}
 

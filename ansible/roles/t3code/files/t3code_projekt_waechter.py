@@ -6,8 +6,14 @@ Neues T3-Projekt unter PROJEKTE ohne Git-Remote:
   erzeugen und eintragen, Remote setzen.
 Jeder Lauf: committete Branches der eigenen Repos zu GitHub pushen
   (nie --force; abgelehnte Pushes werden nur protokolliert).
+Jedes private Repo des Kontos, das hier fehlt (z. B. am PC oder Laptop angelegt):
+  eigenen Deploy-Key eintragen, nach PROJEKTE klonen, in T3 als Projekt anlegen.
+Jeder Lauf: eigene Repos holen und vorspulen, wenn dort nichts offen ist
+  (nur fast-forward, nie bei uncommitteten Aenderungen oder eigenen Commits).
 Projekt in T3 entfernt oder Ordner geloescht:
-  Repo auf GitHub ARCHIVIEREN (umkehrbar), Deploy-Key entfernen.
+  hier angelegtes Repo auf GitHub ARCHIVIEREN (umkehrbar), Deploy-Key entfernen.
+  Geklonte Repos werden nicht archiviert (sie gehoeren auch PC/Laptop), nur der
+  Deploy-Key kommt weg und das Repo wird hier nicht wieder geklont.
   Endgueltig geloescht wird nie.
 
 Der GitHub-Token liegt nur fuer root lesbar; die Agenten (Benutzer t3)
@@ -32,11 +38,14 @@ SSH_DIR = HOME / ".ssh"
 TOKEN_FILE = Path("/etc/t3code-waechter/github-token")
 STATE_FILE = Path("/var/lib/t3code-waechter/state.json")
 API = "https://api.github.com"
+DROSSEL = "/usr/local/sbin/t3code-ssh-drossel"
 # Hoechstens so viele Archivierungen pro Lauf: schuetzt vor Massen-Archivierung,
 # falls die T3-Datenbank einmal leer oder kaputt gelesen wird
 MAX_ARCHIVE_PER_RUN = 2
 # Ordner muss so lange fehlen, bevor archiviert wird (Umbenennen, Verschieben)
 GRACE_SECONDS = 600
+# Neue Klone pro Lauf (Leitung ist langsam, der Timer laeuft alle 2 min)
+MAX_CLONE_PER_RUN = 2
 
 
 def log(msg):
@@ -97,8 +106,38 @@ def plan(projects, state, has_remote, exists, now, projekte=PROJEKTE):
     return create, push, archive[:MAX_ARCHIVE_PER_RUN], missing
 
 
+def remote_repo(url):
+    """'owner/name' aus einer GitHub-Remote-URL (SSH-Alias, git@ oder https), sonst None."""
+    m = re.match(r"^(?:git@[^:]+:|ssh://git@[^/]+/|https://github\.com/)([^/]+/[^/]+?)(?:\.git)?/?$", url.strip())
+    return m.group(1).lower() if m else None
+
+
+def plan_clone(account_repos, local, ignored):
+    """Welche Repos des Kontos fehlen hier? Reine Funktion.
+
+    account_repos: Liste von GitHub-Repo-Objekten, local: Menge 'owner/name' (klein),
+    ignored: Menge 'owner/name', die hier bewusst entfernt wurden.
+    """
+    out = []
+    for r in account_repos:
+        full = r["full_name"].lower()
+        if r.get("archived") or not r.get("private") or full in local or full in ignored:
+            continue
+        if not repo_name(r["name"]):
+            continue
+        out.append(r)
+    return sorted(out, key=lambda r: r["full_name"].lower())
+
+
+def ff_decision(dirty, ahead, behind):
+    """Darf vorgespult werden? Nur sauber, ohne eigene Commits und wenn etwas neu ist."""
+    return not dirty and ahead == 0 and behind > 0
+
+
 def as_t3(args, cwd=None, check=True):
-    env = {"HOME": str(HOME), "PATH": "/usr/local/bin:/usr/bin:/bin", "LANG": "C.UTF-8"}
+    env = {"HOME": str(HOME), "PATH": f"{HOME}/.local/bin:/usr/local/bin:/usr/bin:/bin", "LANG": "C.UTF-8",
+           # Jeder Git-Transfer gedrosselt: 250 KB/s runter, 100 KB/s hoch
+           "GIT_SSH_COMMAND": f"ssh -o ProxyCommand='{DROSSEL} %h %p 250000 100000'"}
     return subprocess.run(
         ["/usr/sbin/runuser", "-u", USER, "--"] + args,
         cwd=cwd, env=env, check=check, capture_output=True, text=True, timeout=300,
@@ -223,6 +262,121 @@ def pushed_count(porcelain):
     return sum(1 for line in porcelain.splitlines() if "\t" in line and line[:1] in (" ", "*"))
 
 
+def origin_of(root):
+    res = git(root, "remote", "get-url", "origin", check=False)
+    return remote_repo(res.stdout) if res.returncode == 0 else None
+
+
+def local_repos():
+    """{'owner/name': root} fuer alle Ordner in PROJEKTE mit GitHub-Remote."""
+    out = {}
+    for d in sorted(PROJEKTE.iterdir()) if PROJEKTE.is_dir() else []:
+        if d.is_dir() and (d / ".git").exists():
+            full = origin_of(str(d))
+            if full:
+                out[full] = str(d)
+    return out
+
+
+def account_repos(gh):
+    repos, page = [], 1
+    while page <= 10:
+        status, data = gh.call("GET", f"/user/repos?affiliation=owner&per_page=100&page={page}")
+        if status != 200 or data is None:
+            return None
+        repos += data
+        if len(data) < 100:
+            break
+        page += 1
+    return repos
+
+
+def add_deploy_key(gh, owner, name, title):
+    key = f"{SSH_DIR}/id_gh_{name}"
+    if as_t3(["test", "-e", key], check=False).returncode != 0:
+        as_t3(["ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-C", f"t3code deploy {name}", "-f", key])
+    pub = read_pub(name)
+    if not pub.startswith("ssh-ed25519 "):
+        return None
+    status, kdata = gh.call("POST", f"/repos/{owner}/{name}/keys", {
+        "title": title, "key": pub, "read_only": False,
+    })
+    if status != 201:
+        return None
+    ssh_config_set(name, True)
+    return kdata["id"]
+
+
+def clone_repo(gh, repo, state):
+    owner, name = repo["owner"]["login"], repo["name"]
+    alias = repo_name(name)
+    dest = PROJEKTE / alias
+    if dest.exists():
+        log(f"{dest}: Ordner gibt es schon, {repo['full_name']} nicht geklont")
+        return
+    key_id = add_deploy_key(gh, owner, name, "t3code (Projekt-Waechter, geklont)")
+    if key_id is None:
+        log(f"{repo['full_name']}: Deploy-Key eintragen fehlgeschlagen, nicht geklont")
+        return
+    res = as_t3(["git", "clone", "--quiet", f"git@github-{alias}:{owner}/{name}.git", str(dest)], check=False)
+    if res.returncode != 0:
+        log(f"{repo['full_name']}: Klonen fehlgeschlagen: {res.stderr.strip()[-300:]}")
+        gh.call("DELETE", f"/repos/{owner}/{name}/keys/{key_id}")
+        ssh_config_set(alias, False)
+        remove_key_files(alias)
+        return
+    as_t3(["t3", "project", "add", "--title", name, str(dest)], check=False)
+    state.setdefault("repos", {})[str(dest)] = {
+        "repo": f"{owner}/{name}", "key_id": key_id, "name": alias, "origin": "cloned"}
+    log(f"{repo['full_name']}: nach {dest} geklont und in T3 angelegt")
+
+
+def pull_repo(root):
+    """Holen und vorspulen, nur wenn hier nichts offen ist."""
+    if git(root, "fetch", "--quiet", "--prune", "origin", check=False).returncode != 0:
+        log(f"{root}: Holen fehlgeschlagen")
+        return
+    if git(root, "rev-parse", "--abbrev-ref", "@{u}", check=False).returncode != 0:
+        return
+    dirty = bool(git(root, "status", "--porcelain", check=False).stdout.strip())
+    counts = git(root, "rev-list", "--left-right", "--count", "HEAD...@{u}", check=False).stdout.split()
+    if len(counts) != 2:
+        return
+    ahead, behind = int(counts[0]), int(counts[1])
+    if ff_decision(dirty, ahead, behind):
+        if git(root, "merge", "--ff-only", "--quiet", "@{u}", check=False).returncode == 0:
+            log(f"{root}: {behind} Commit(s) von GitHub uebernommen")
+    elif behind and (dirty or ahead):
+        log(f"{root}: GitHub ist weiter, hier ist aber etwas offen - nicht vorgespult")
+
+
+def release_repo(gh, root, info, state):
+    """Geklontes Repo hier entfernt: Key weg, nicht wieder klonen, nichts archivieren."""
+    if info.get("key_id"):
+        gh.call("DELETE", f"/repos/{info['repo']}/keys/{info['key_id']}")
+    ssh_config_set(info["name"], False)
+    remove_key_files(info["name"])
+    state["repos"].pop(root, None)
+    state.get("missing_since", {}).pop(root, None)
+    state.setdefault("ignored", [])
+    if info["repo"].lower() not in state["ignored"]:
+        state["ignored"].append(info["repo"].lower())
+    log(f"{root}: hier entfernt, {info['repo']} wird nicht wieder geklont (GitHub unveraendert)")
+
+
+def adopt_existing(state, projects):
+    """Schon vorhandene T3-Projekte mit GitHub-Remote (von Hand eingerichtet) uebernehmen."""
+    tracked = state.setdefault("repos", {})
+    for full, root in local_repos().items():
+        if root not in tracked and root in projects:
+            alias = None
+            url = git(root, "remote", "get-url", "origin", check=False).stdout.strip()
+            m = re.match(r"^git@github-([^:]+):", url)
+            alias = m.group(1) if m else repo_name(full.split("/")[1])
+            tracked[root] = {"repo": full, "key_id": None, "name": alias, "origin": "adopted"}
+            log(f"{root}: als {full} uebernommen")
+
+
 def archive_repo(gh, root, info, state):
     repo = info["repo"]
     status, _ = gh.call("PATCH", f"/repos/{repo}", {"archived": True})
@@ -261,17 +415,33 @@ def main():
         log(f"GitHub-Token ungueltig (HTTP {status})")
         return 1
     state = load_state()
+    projects = t3_projects()
+    if projects is not None:
+        adopt_existing(state, projects)
     create, push, archive, missing = plan(
-        t3_projects(), state, has_remote, os.path.isdir, int(time.time()))
+        projects, state, has_remote, os.path.isdir, int(time.time()))
     state["missing_since"] = missing
     for root in create:
         create_repo(gh, me["login"], root, state)
         save_state(state)
+    for root in push:
+        pull_repo(root)
     for root in push + [r for r in create if r in state.get("repos", {})]:
         push_repo(root)
     for root in archive:
-        archive_repo(gh, root, state["repos"][root], state)
+        info = state["repos"][root]
+        if info.get("origin") in ("cloned", "adopted"):
+            release_repo(gh, root, info, state)
+        else:
+            archive_repo(gh, root, info, state)
     save_state(state)
+    if projects is not None:
+        repos = account_repos(gh)
+        if repos is not None:
+            todo = plan_clone(repos, set(local_repos()), set(state.get("ignored", [])))
+            for repo in todo[:MAX_CLONE_PER_RUN]:
+                clone_repo(gh, repo, state)
+                save_state(state)
     return 0
 
 
