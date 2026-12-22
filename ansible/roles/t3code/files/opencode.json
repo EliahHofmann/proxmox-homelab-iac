@@ -239,6 +239,7 @@
       },
       "nanobrowser": {
         "type": "local",
+        "disabled": true,
         "command": [
           "node",
           "/opt/nanobrowser-mcp/nanobrowser_mcp.mjs"
@@ -276,6 +277,11 @@
     },
     {
       "action": "playwright_browser_press_sequentially",
+      "resource": "*",
+      "effect": "ask"
+    },
+    {
+      "action": "playwright_browser_press_key",
       "resource": "*",
       "effect": "ask"
     },
