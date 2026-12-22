@@ -22,6 +22,9 @@ commit messages, specs, prompts for workers - is **English**. Exception:
 
 ## proxmox-homelab-iac (public repo, deploys on merge)
 
+- Open PRs with `gh pr create -R EliahHofmann/proxmox-homelab-iac`. The token of `gh` can
+  only read and write PRs, not merge. If `gh` is not logged in, push the branch and give
+  the owner the compare link. Never print the token.
 - Work on a branch and open a PR; never push to `main` (it is blocked anyway) and never
   merge - the owner or their PC agent merges after green CI.
 - Never put real values in the repo, commits or PR texts: amounts, IBANs, account,

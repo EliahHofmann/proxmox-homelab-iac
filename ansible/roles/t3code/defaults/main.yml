@@ -19,8 +19,17 @@ t3code_projekte: "{{ t3code_home }}/projekte"
 # Leer = Projekt-Waechter macht nichts. Die Pipeline setzt GITHUB_* mit
 # Vorsilbe HOMELAB_, weil der Runner GITHUB_* fuer sich reserviert.
 t3code_github_admin_token: "{{ lookup('env', 'HOMELAB_GITHUB_ADMIN_TOKEN') }}"
+# Vault secret/t3code github_agent_token: damit legen die Agenten PRs an und T3
+# ueberwacht sie. Die Agenten koennen ihn lesen, deshalb nur diese Rechte
+# (Fine-grained): Pull requests write; Contents, Actions, Commit statuses read.
+# NIE Contents write oder Administration - sonst koennten Agenten selbst mergen.
+# Leer = keine GitHub-Anmeldung fuer t3.
+t3code_github_agent_token: "{{ lookup('env', 'HOMELAB_GITHUB_AGENT_TOKEN') }}"
+t3code_github_user: EliahHofmann
 t3code_packages:
   - git
+  # GitHub-CLI: PRs anlegen und beobachten (Token siehe oben)
+  - gh
   - curl
   - ca-certificates
   - nodejs
