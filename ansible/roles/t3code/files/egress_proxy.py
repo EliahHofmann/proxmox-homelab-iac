@@ -17,6 +17,7 @@ import sys
 PORTS = {80, 443}
 MAX_HEAD = 65536
 TIMEOUT = 30
+IDLE_TIMEOUT = 300
 
 
 def parse_allow(text):
@@ -112,12 +113,15 @@ def forward_exact(c, up, first, length):
     first = first[:length]
     up.sendall(first)
     left = length - len(first)
-    while left > 0:
-        data = c.recv(min(65536, left))
-        if not data:
-            return
-        up.sendall(data)
-        left -= len(data)
+    try:
+        while left > 0:
+            data = c.recv(min(65536, left))
+            if not data:
+                return
+            up.sendall(data)
+            left -= len(data)
+    except OSError:
+        return
 
 
 def copy_until_closed(src, dst):
@@ -176,7 +180,8 @@ class Handler(socketserver.BaseRequestHandler):
                 keep = [h for h in lines[1:]
                         if not h.lower().startswith(("proxy-", "connection:", "keep-alive:"))]
                 req = "\r\n".join([f"{method} /{path} {version}", *keep, "Connection: close"])
-                up.settimeout(None)
+                # Finite timeouts: a silent server or client never holds a thread forever
+                up.settimeout(IDLE_TIMEOUT)
                 with up:
                     up.sendall(req.encode("latin-1") + b"\r\n\r\n")
                     # Exactly one request per connection: forward only this body, then
