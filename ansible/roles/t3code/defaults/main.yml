@@ -19,8 +19,15 @@ t3code_projekte: "{{ t3code_home }}/projekte"
 # Leer = Projekt-Waechter macht nichts. Die Pipeline setzt GITHUB_* mit
 # Vorsilbe HOMELAB_, weil der Runner GITHUB_* fuer sich reserviert.
 t3code_github_admin_token: "{{ lookup('env', 'HOMELAB_GITHUB_ADMIN_TOKEN') }}"
+# Vault secret/t3code github_pr_token (Fine-grained: Pull requests write; Actions,
+# Commit statuses, Contents nur read). Fuer die Agenten lesbar, deshalb ohne
+# Contents write: mergen kann er nicht. Leer = gh bleibt ohne Anmeldung.
+t3code_github_pr_token: "{{ lookup('env', 'HOMELAB_GITHUB_PR_TOKEN') }}"
+t3code_github_user: EliahHofmann
 t3code_packages:
   - git
+  # PRs erstellen und CI-Status lesen
+  - gh
   - curl
   - ca-certificates
   - nodejs
