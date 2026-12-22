@@ -49,6 +49,30 @@ commit messages, specs, prompts for workers - is **English**. Exception:
   order or transaction numbers, document IDs, tokens. Invented examples only.
 - No traces of AI tools in commits: no Co-Authored-By line, no "Generated with" line.
 
+## Skills
+
+Skills are the default way of working. Before each task, and again when the task changes
+kind, load every skill below that fits, without being asked, and follow it:
+
+- `tdd`: new features or changed behaviour that tests can check.
+- `diagnosing-bugs`: something is broken, failing or slow and the cause is not obvious at
+  first sight.
+- `codebase-design`: a new module, or a changed interface between modules.
+- `domain-modeling`: project terms are unclear or new, or a `GLOSSARY.md` or ADR is written.
+- `prototype`: a design question that a throwaway build answers faster than discussion.
+- `research`: a question that needs docs, API facts or several sources.
+- `code-review`: the owner asks for a review of a branch, a PR or changes.
+- `grilling`: the owner wants a plan or idea challenged.
+- `pr`: writing a PR text. `wizard`: steps only the owner can do. `writing-for-agents`:
+  editing a skill, `AGENTS.md` or `CLAUDE.md`.
+
+Questions, one-line edits, docs, config and pure styling start directly, unless a line above
+names them. The other skills are started by the owner; when one fits (e.g. `to-spec`,
+`handoff`), name it in one line.
+
+In an `orchestrate` build the worker still writes the code; use the skills there for the
+specification, the tasks and the review.
+
 ## How to work
 
 - Prove claims: say "works" only after the command ran and its output shows it. Name
