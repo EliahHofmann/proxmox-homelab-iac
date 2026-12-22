@@ -62,7 +62,24 @@ Ask the user before using anything but `qwen4`: a swap slows down the bot for ev
 Write `SPEC.md` with the user: stack, start and test commands, every feature with exact
 behaviour and error cases, quality bar (tests, README, commits). Precise contracts matter
 more than step lists: the model implements what the text says, including its mistakes.
-Commit SPEC.md. Create `AGENTS.md` with the start and test commands and a "Notes" section.
+Commit SPEC.md. Create `AGENTS.md` with the start and test commands, a "Layout" section
+(the folder tree from the spec) and a "Notes" section.
+
+**Layout.** The spec also fixes where code goes, so a model with a small context finds the
+right file on the first try (practitioner reports, no controlled study yet; measure it on
+real projects before treating it as proven):
+
+- One folder per feature (vertical slice): its code, types and tests together, not spread
+  over `routes/`, `services/`, `models/`. Shared code only in one `shared/` (or `lib/`)
+  folder, and only once two features really use it.
+- Each feature folder has one entry file; other features import only that file.
+- Small files with names that say what they hold (`budget_limits.py`, not `utils2.py`);
+  split a file once it passes ~300 lines.
+- Tests next to the code they test, named after it.
+- The spec lists the folder tree (feature folders and their entry files), and the project
+  memory file repeats it under "Layout", one line per folder; the model keeps it current.
+- Nested memory files per folder only for large projects (many features or several
+  thousand lines); otherwise one short root file.
 
 Write your own acceptance checks (stdlib script that starts the app on a free port with a
 temp database and probes it) in `~/.orchestrate/<name>/checks/`. Never put them in the repo
@@ -74,7 +91,8 @@ and never mention their path in a task prompt.
 - Larger ones: tasks of up to ~45 min each, every task a fresh session. Each prompt states
   the scope, the part of SPEC.md it covers, what "done" means (commands that must pass), the
   commit message, and ends with "Before your final answer, add what the next session needs
-  to know to the Notes section of AGENTS.md and commit it."
+  to know to the Notes section of AGENTS.md, update its Layout section if folders changed,
+  and commit it."
 - Every prompt also says: "Stop servers you start by PID (start with & and kill $!), never
   with pkill -f. Do not read files outside this repository. Do not push."
 
