@@ -1,6 +1,6 @@
 ---
 # Der NAS ist kein Proxmox-Gast, deshalb feste Werte
-nasgate_nas_ip: "192.168.178.51"
+nasgate_nas_ip: "192.168.178.13"
 # Netzwerkkarte des NAS, die auf das Magic Packet reagiert
 nasgate_nas_mac: "24:4b:fe:5a:2f:e8"
 nasgate_broadcast: "192.168.178.255"
