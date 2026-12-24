@@ -146,7 +146,7 @@ lxc_configs = {
     memory     = 24576
     gw         = "192.168.178.1"
     size       = "55G"
-    storage    = "local"
+    storage    = "local-lvm"
     nameserver = "1.1.1.1"
     tags       = "qwen3"
   },

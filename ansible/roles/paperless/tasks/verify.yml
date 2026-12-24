@@ -11,7 +11,8 @@
     url: http://localhost:8010/accounts/login/
 
 - name: Keine offenen Paperless-Migrationen
-  ansible.builtin.command: docker exec paperless-ngx-webserver-1 python3 manage.py showmigrations
+  # Benutzer 1000: root darf im Container nicht in den NAS-Ordner schreiben, manage.py bricht dann ab
+  ansible.builtin.command: docker exec -u 1000 paperless-ngx-webserver-1 python3 manage.py showmigrations
   register: paperless_migrations
   changed_when: false
   check_mode: false
