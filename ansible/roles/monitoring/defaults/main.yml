@@ -1,6 +1,6 @@
 ---
 # Beide Proxmox-Knoten werden vom pve-exporter abgefragt
-proxmox_node_ips: ["192.168.178.10", "192.168.178.11"]
+proxmox_node_ips: ["192.168.178.10", "192.168.178.11", "192.168.178.12"]
 # Gestoppte Test-/Spiel-Gaeste: nicht scrapen, nicht alarmieren
 monitoring_excluded_hosts: ["Kali-Linux-Prax", "Sandbox", "Minecraft"]
 monitoring_install_path: "/opt/monitoring"

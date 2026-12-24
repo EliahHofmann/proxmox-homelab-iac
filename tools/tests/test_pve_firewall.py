@@ -52,10 +52,10 @@ def test_owner_ipset_schliesst_infrastruktur_aus():
 
 def test_not_owner_zaehlt_nicht_als_besitzer():
     # Der KI-Server steht in der echten Policy unter not_owner
-    assert ("192.168.178.51", True) in fw.render_guest(POLICY, "qwen3")["ipsets"]["owner"]
+    assert ("192.168.178.13", True) in fw.render_guest(POLICY, "qwen3")["ipsets"]["owner"]
     # Ohne den Eintrag zaehlt er als Besitzer-Geraet
     ohne = {k: v for k, v in POLICY.items() if k != "not_owner"}
-    assert ("192.168.178.51", True) not in fw.render_guest(ohne, "qwen3")["ipsets"]["owner"]
+    assert ("192.168.178.13", True) not in fw.render_guest(ohne, "qwen3")["ipsets"]["owner"]
 
 
 def test_gemeinsame_regeln():
@@ -87,7 +87,7 @@ def test_beobachten_blockt_nie():
     assert all(r["action"] == "ACCEPT" for r in g["rules"])
     last_in = rules(g, "in")[-1]
     assert last_in.get("log") == "info" and "source" not in last_in and "dport" not in last_in
-    blocking = [r for r in rules(g, "out") if r.get("dest") in ("+owner", "192.168.178.10,192.168.178.11") and "dport" not in r]
+    blocking = [r for r in rules(g, "out") if r.get("dest") in ("+owner", "192.168.178.10,192.168.178.11,192.168.178.12") and "dport" not in r]
     assert len(blocking) == 2 and all(r.get("log") == "info" for r in blocking)
 
 
@@ -98,7 +98,7 @@ def test_scharf_blockt_und_filtert_absender():
     assert g["ipsets"]["ipfilter-net0"] == [("192.168.178.86", False)]
     assert all(r.get("log", "nolog") == "nolog" for r in rules(g, "in"))
     out = rules(g, "out")
-    assert {"type": "out", "action": "DROP", "dest": "192.168.178.10,192.168.178.11"}.items() <= out[0].items()
+    assert {"type": "out", "action": "DROP", "dest": "192.168.178.10,192.168.178.11,192.168.178.12"}.items() <= out[0].items()
     assert any(r["action"] == "DROP" and r.get("dest") == "+owner" for r in out)
 
 
@@ -106,9 +106,9 @@ def test_knotenzugang_nur_fuer_monitoring_und_runner():
     for name in ("monitoring", "runner"):
         out = rules(fw.render_guest(policy(**{name: "enforce"}), name), "out")
         assert out[0]["action"] == "ACCEPT" and out[0]["dport"] == "8006"
-        assert out[1]["action"] == "DROP" and out[1]["dest"] == "192.168.178.10,192.168.178.11"
+        assert out[1]["action"] == "DROP" and out[1]["dest"] == "192.168.178.10,192.168.178.11,192.168.178.12"
     out = rules(fw.render_guest(policy(qwen3="enforce"), "qwen3"), "out")
-    assert not any(r["action"] == "ACCEPT" and r.get("dest") == "192.168.178.10,192.168.178.11" for r in out)
+    assert not any(r["action"] == "ACCEPT" and r.get("dest") == "192.168.178.10,192.168.178.11,192.168.178.12" for r in out)
 
 
 def test_tailscale_darf_zu_besitzer_geraeten():
@@ -333,15 +333,15 @@ NAS_PORTS = {"22", "3389", "7860", "7862", "8080", "8081", "8188", "8770"}
 def test_nur_nasgate_erreicht_den_nas():
     out = rules(fw.render_guest(POLICY, "nasgate"), "out")
     dests = [r.get("dest") for r in out]
-    nas = out[dests.index("192.168.178.51")]
+    nas = out[dests.index("192.168.178.13")]
     assert nas["action"] == "ACCEPT" and nas["proto"] == "tcp"
     assert set(nas["dport"].split(",")) == NAS_PORTS
     # Die Freigabe muss vor der Sperre fuer Besitzer-Geraete stehen
-    assert dests.index("192.168.178.51") < dests.index("+owner")
+    assert dests.index("192.168.178.13") < dests.index("+owner")
     # Der NAS bleibt fuer alle anderen Gaeste gesperrt: keine Freigabe, aber eine Sperre
     for name in ("traefik", "nextcloud", "finance", "jellyfin"):
         to_nas = [r for r in rules(fw.render_guest(POLICY, name), "out")
-                  if "192.168.178.51" in (r.get("dest") or "").split(",")]
+                  if "192.168.178.13" in (r.get("dest") or "").split(",")]
         assert to_nas and all(r["action"] != "ACCEPT" for r in to_nas), name
 
 
@@ -365,7 +365,7 @@ def test_nasgate_eingang_fuer_besitzer_und_traefik():
 
 def test_freigabe_fuer_unbekannten_gast_ist_fehler():
     p = policy()
-    p["host_access"] = [{"guest": "gibtsnicht", "host": "192.168.178.51", "port": 8080}]
+    p["host_access"] = [{"guest": "gibtsnicht", "host": "192.168.178.13", "port": 8080}]
     with pytest.raises(ValueError):
         fw.render_guest(p, "traefik")
 
@@ -373,9 +373,9 @@ def test_freigabe_fuer_unbekannten_gast_ist_fehler():
 def test_besitzer_kommen_unterwegs_ueber_tailscale_an_die_knoten():
     # Proxmox-UI, PBS-UI und SSH der Knoten laufen unterwegs ueber den Router
     out = rules(fw.render_guest(policy(tailscale="enforce"), "tailscale"), "out")
-    assert out[0]["action"] == "ACCEPT" and out[0]["dest"] == "192.168.178.10,192.168.178.11"
+    assert out[0]["action"] == "ACCEPT" and out[0]["dest"] == "192.168.178.10,192.168.178.11,192.168.178.12"
     assert set(out[0]["dport"].split(",")) == {"22", "8006", "8007"}
-    assert out[1]["action"] == "DROP" and out[1]["dest"] == "192.168.178.10,192.168.178.11"
+    assert out[1]["action"] == "DROP" and out[1]["dest"] == "192.168.178.10,192.168.178.11,192.168.178.12"
 
 
 def test_gaeste_liefern_logs_an_den_loki_waechter():
@@ -402,14 +402,14 @@ def _out_rules(g):
 def test_not_owner_bleibt_fuer_gaeste_gesperrt():
     g = fw.render_guest(POLICY, "jellyfin")
     blocks = [r for r in _out_rules(g) if r["action"] in ("DROP", "REJECT")
-              and "192.168.178.51" in r.get("dest", "").split(",")]
+              and "192.168.178.13" in r.get("dest", "").split(",")]
     assert blocks, "ein normaler Gast darf den KI-Server nicht erreichen"
 
 
 def test_not_owner_ausnahme_ueber_host_access():
     g = fw.render_guest(POLICY, "nasgate")
     rules = _out_rules(g)
-    accept = next(i for i, r in enumerate(rules) if r["action"] == "ACCEPT" and r.get("dest") == "192.168.178.51")
+    accept = next(i for i, r in enumerate(rules) if r["action"] == "ACCEPT" and r.get("dest") == "192.168.178.13")
     block = next(i for i, r in enumerate(rules) if r["action"] in ("DROP", "REJECT")
-                 and "192.168.178.51" in r.get("dest", "").split(","))
+                 and "192.168.178.13" in r.get("dest", "").split(","))
     assert accept < block

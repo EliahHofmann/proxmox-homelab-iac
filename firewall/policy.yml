@@ -7,13 +7,13 @@
 #       enforce = Eingang standardmaessig zu, Absender-Adressen gefiltert
 lan: 192.168.178.0/24
 router: 192.168.178.1
-nodes: [192.168.178.10, 192.168.178.11]
+nodes: [192.168.178.10, 192.168.178.11, 192.168.178.12]
 # Gestoppte Gaeste: zaehlen nicht als Geraete des Besitzers
 reserved: [192.168.178.178]
 # LAN-Server, die Agenten erreichen koennen (KI-Server per SSH von t3code): keine
 # Besitzer-Rechte, also kein SSH/Vault/UIs der Gaeste von dort. Was alle im LAN
 # duerfen (DNS, Traefik), duerfen sie weiter.
-not_owner: [192.168.178.51]
+not_owner: [192.168.178.13]
 
 guests:
   adguard:     {vmid: 100, ip: 192.168.178.30, mode: enforce}
@@ -59,7 +59,7 @@ host_access:
   # Der NAS schlaeft, wenn niemand ihn braucht. Alles laeuft ueber nasgate,
   # das ihn bei Bedarf weckt (22 SSH, 3389 RDP, 7860/7862/8188 Web-UIs,
   # 8080 llama-swap, 8081 Keepalive-Proxy der KI-API, 8770 MCP)
-  - {guest: nasgate, host: 192.168.178.51, port: "22,3389,7860,7862,8080,8081,8188,8770", comment: "NAS"}
+  - {guest: nasgate, host: 192.168.178.13, port: "22,3389,7860,7862,8080,8081,8188,8770", comment: "NAS"}
   # Magic Packet als Broadcast ins LAN
   - {guest: nasgate, host: 192.168.178.255, port: 9, proto: udp, comment: "Wake-on-LAN"}
   # Abgeschottete Gaeste brauchen die Gast-Dienste ausdruecklich
