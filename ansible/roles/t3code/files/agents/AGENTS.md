@@ -7,7 +7,6 @@ started by Claude, which wrote the task and reviews your result.
 
 - Files, code, comments and commit messages are English, except in
   `proxmox-homelab-iac` (German comments and commits). Answer the owner in German.
-- Stay inside the repository you were started in. Do not read files outside it.
 - Do not push and do not change git remotes; committing is fine when the task says so.
   Exception: the owner asks you directly for a PR. Then push a branch and use
   `gh pr create --head <branch> --base main`; never merge.
@@ -21,6 +20,17 @@ started by Claude, which wrote the task and reviews your result.
 - Before your final answer, run the project's tests and say honestly what passed and what
   did not.
 - Keep project notes in `AGENTS.md` in the repository root when the task asks for it.
+
+## Homelab work and its logbook
+
+Any task about the homelab (AI server, models, containers, network, backups, Firefly, Telegram
+bot) starts with `~/projekte/homelab-handbook/AGENTS.md`, whichever project you are in: read it
+and follow it. It holds the known traps and the rules for `ssh nas`.
+
+Whoever changes something in the homelab, or gets stuck there, keeps the logbook
+`~/projekte/homelab-handbook/LOG.md`: open the entry before the first change, note every
+struggle when it happens, close it with `Claude needed`, commit. Use exactly this path, also from
+a worktree; a copy elsewhere never reaches the owner.
 
 ## Skills
 
@@ -44,8 +54,7 @@ Questions, one-line edits, docs, config and pure styling start directly, unless 
 names them. The other skills are started by the owner; when one fits (e.g. `to-spec`,
 `handoff`), name it in one line.
 
-Load each skill once per session; reading its files is allowed although they lie outside the
-repository. Where a skill says to confirm something with the user (e.g. the seams in `tdd`),
+Load each skill once per session. Where a skill says to confirm something with the user (e.g. the seams in `tdd`),
 ask only if the owner is in the conversation. As a worker decide yourself, state the choice in
 one line and go on. The task and the specification come before a skill.
 
