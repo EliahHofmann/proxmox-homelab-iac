@@ -251,11 +251,6 @@
   },
   "permissions": [
     {
-      "action": "external_directory",
-      "resource": "/home/t3/projekte/homelab-handbook/*",
-      "effect": "allow"
-    },
-    {
       "action": "playwright_browser_click",
       "resource": "*",
       "effect": "ask"
