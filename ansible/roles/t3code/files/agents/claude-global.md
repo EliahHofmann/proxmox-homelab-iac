@@ -49,6 +49,17 @@ commit messages, specs, prompts for workers - is **English**. Exception:
   order or transaction numbers, document IDs, tokens. Invented examples only.
 - No traces of AI tools in commits: no Co-Authored-By line, no "Generated with" line.
 
+## Homelab work and its logbook
+
+Any task about the homelab (AI server, models, containers, network, backups, Firefly, Telegram
+bot) starts with `~/projekte/homelab-handbook/AGENTS.md`, whichever project you are in: read it
+and follow it. It holds the known traps and the rules for `ssh nas`.
+
+Whoever changes something in the homelab, or gets stuck there, keeps the logbook
+`~/projekte/homelab-handbook/LOG.md`: open the entry before the first change, note every
+struggle when it happens, close it with `Claude needed`, commit. Use exactly this path, also from
+a worktree; a copy elsewhere never reaches the owner.
+
 ## Skills
 
 Skills are the default way of working. Before each task, and again when the task changes
